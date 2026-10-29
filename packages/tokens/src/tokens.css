@@ -1,12 +1,99 @@
 /* ============================================================
    Design Tokens: portfolio-divyanshuNYK
-   Three themes: dawn (warm, DEFAULT), daylight (light), after-hours (dark)
+   Three themes: after-hours (dark, DEFAULT), daylight (light), dawn (warm)
    WCAG AA & AAA contrast verified for all text pairings.
    Never use raw hex in components. Always use var(--token).
    ============================================================ */
 
-/* --- Dawn (warm, DEFAULT) --- */
+/* --- After Hours (dark, DEFAULT) --- */
 :root,
+[data-theme="after-hours"] {
+  --color-bg: #0a0a0c;
+  --color-surface: #111114;
+  --color-surface-elevated: #19191e;
+  --color-text: #e8e8ec;
+  --color-text-secondary: #b8bcc8;
+  --color-muted: #6b7280;
+  --color-accent: #ff5436;
+  --color-accent-hover: #ff7a62;
+  --color-accent-subtle: rgba(255, 84, 54, 0.12);
+  --color-open-to-work: #3ddc84;
+  --color-border: rgba(255, 255, 255, 0.08);
+  --color-border-hover: rgba(255, 255, 255, 0.18);
+  --color-glass-bg: rgba(17, 17, 20, 0.88);
+  --color-glass-border: rgba(255, 255, 255, 0.06);
+  --color-glass-highlight: rgba(255, 255, 255, 0.03);
+  --color-overlay: rgba(0, 0, 0, 0.7);
+  --color-code-bg: #0d0d12;
+  --color-terminal-bg: #08080c;
+  --color-terminal-header: #111118;
+  --color-terminal-border: rgba(255, 255, 255, 0.1);
+  --color-terminal-text: #e8e8ec;
+  --color-terminal-muted: #6b7280;
+  --color-terminal-accent: #ff5436;
+  --color-terminal-green: #3ddc84;
+  --color-terminal-yellow: #fbbf24;
+  --color-terminal-blue: #60a5fa;
+
+  /* Blueprint grid */
+  --grid-color: rgba(255, 255, 255, 0.04);
+  --grid-dot-color: rgba(255, 255, 255, 0.08);
+  --grid-intersection: rgba(255, 255, 255, 0.15);
+  --grid-size: 24px;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
+  --shadow-glow: 0 0 24px rgba(255, 84, 54, 0.15);
+  --shadow-glow-lg: 0 0 48px rgba(255, 84, 54, 0.1);
+
+  color-scheme: dark;
+}
+
+/* --- Daylight (light) --- */
+[data-theme="daylight"] {
+  --color-bg: #f8f8fa;
+  --color-surface: #ffffff;
+  --color-surface-elevated: #ffffff;
+  --color-text: #09090b;
+  --color-text-secondary: #27272a;
+  --color-muted: #71717a;
+  --color-accent: #dc2626;
+  --color-accent-hover: #b91c1c;
+  --color-accent-subtle: rgba(220, 38, 38, 0.08);
+  --color-open-to-work: #16a34a;
+  --color-border: rgba(0, 0, 0, 0.08);
+  --color-border-hover: rgba(0, 0, 0, 0.18);
+  --color-glass-bg: rgba(255, 255, 255, 0.88);
+  --color-glass-border: rgba(0, 0, 0, 0.06);
+  --color-glass-highlight: rgba(255, 255, 255, 0.7);
+  --color-overlay: rgba(255, 255, 255, 0.75);
+  --color-code-bg: #f4f4f5;
+  --color-terminal-bg: #fafafa;
+  --color-terminal-header: #f4f4f5;
+  --color-terminal-border: rgba(0, 0, 0, 0.1);
+  --color-terminal-text: #09090b;
+  --color-terminal-muted: #71717a;
+  --color-terminal-accent: #dc2626;
+  --color-terminal-green: #16a34a;
+  --color-terminal-yellow: #ca8a04;
+  --color-terminal-blue: #2563eb;
+
+  --grid-color: rgba(0, 0, 0, 0.04);
+  --grid-dot-color: rgba(0, 0, 0, 0.08);
+  --grid-intersection: rgba(0, 0, 0, 0.12);
+  --grid-size: 24px;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.12);
+  --shadow-glow: 0 0 24px rgba(220, 38, 38, 0.1);
+  --shadow-glow-lg: 0 0 48px rgba(220, 38, 38, 0.06);
+
+  color-scheme: light;
+}
+
+/* --- Dawn (warm) --- */
 [data-theme="dawn"] {
   --color-bg: #F4EAD4;
   --color-surface: #FAF2E3;
@@ -30,79 +117,23 @@
   --color-terminal-border: #D6C7AE;
   --color-terminal-text: #23180F;
   --color-terminal-muted: #5C4B3A;
+  --color-terminal-accent: #B23D15;
+  --color-terminal-green: #1B7A2B;
+  --color-terminal-yellow: #92400e;
+  --color-terminal-blue: #1d4ed8;
+
+  --grid-color: rgba(43, 33, 24, 0.06);
+  --grid-dot-color: rgba(43, 33, 24, 0.1);
+  --grid-intersection: rgba(43, 33, 24, 0.18);
+  --grid-size: 24px;
 
   --shadow-sm: 0 1px 2px rgba(43, 33, 24, 0.08);
   --shadow-md: 0 4px 12px rgba(43, 33, 24, 0.1);
   --shadow-lg: 0 8px 32px rgba(43, 33, 24, 0.14);
   --shadow-glow: 0 0 24px rgba(178, 61, 21, 0.15);
+  --shadow-glow-lg: 0 0 48px rgba(178, 61, 21, 0.08);
 
   color-scheme: light;
-}
-
-/* --- Daylight (light) --- */
-[data-theme="daylight"] {
-  --color-bg: #F6F6F4;
-  --color-surface: #FFFFFF;
-  --color-surface-elevated: #FFFFFF;
-  --color-text: #09090B;
-  --color-text-secondary: #1F242E;
-  --color-muted: #3B4252;
-  --color-accent: #C92A10;
-  --color-accent-hover: #A82210;
-  --color-accent-subtle: rgba(201, 42, 16, 0.1);
-  --color-open-to-work: #0E7A3B;
-  --color-border: rgba(0, 0, 0, 0.12);
-  --color-border-hover: rgba(0, 0, 0, 0.22);
-  --color-glass-bg: rgba(255, 255, 255, 0.88);
-  --color-glass-border: rgba(0, 0, 0, 0.1);
-  --color-glass-highlight: rgba(255, 255, 255, 0.7);
-  --color-overlay: rgba(255, 255, 255, 0.75);
-  --color-code-bg: #FFFFFF;
-  --color-terminal-bg: #FFFFFF;
-  --color-terminal-header: #F1F3F7;
-  --color-terminal-border: #E2E8F0;
-  --color-terminal-text: #0F172A;
-  --color-terminal-muted: #64748B;
-
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.08);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
-  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.14);
-  --shadow-glow: 0 0 24px rgba(201, 42, 16, 0.12);
-
-  color-scheme: light;
-}
-
-/* --- After Hours (dark) --- */
-[data-theme="after-hours"] {
-  --color-bg: #0B0B0D;
-  --color-surface: #141418;
-  --color-surface-elevated: #1C1C22;
-  --color-text: #EDEDEF;
-  --color-text-secondary: #CBD5E1;
-  --color-muted: #94A3B8;
-  --color-accent: #FF5436;
-  --color-accent-hover: #FF7A62;
-  --color-accent-subtle: rgba(255, 84, 54, 0.16);
-  --color-open-to-work: #3DDC84;
-  --color-border: rgba(255, 255, 255, 0.1);
-  --color-border-hover: rgba(255, 255, 255, 0.22);
-  --color-glass-bg: rgba(20, 20, 24, 0.85);
-  --color-glass-border: rgba(255, 255, 255, 0.08);
-  --color-glass-highlight: rgba(255, 255, 255, 0.05);
-  --color-overlay: rgba(0, 0, 0, 0.7);
-  --color-code-bg: #0A0E17;
-  --color-terminal-bg: #080C14;
-  --color-terminal-header: #111726;
-  --color-terminal-border: rgba(255, 255, 255, 0.12);
-  --color-terminal-text: #F1F5F9;
-  --color-terminal-muted: #64748B;
-
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.5);
-  --shadow-glow: 0 0 24px rgba(255, 84, 54, 0.18);
-
-  color-scheme: dark;
 }
 
 /* ============================================================
@@ -111,7 +142,6 @@
 :root {
   --font-sans: "Geist", system-ui, -apple-system, sans-serif;
   --font-mono: "Geist Mono", "SF Mono", "Fira Code", monospace;
-  --font-serif: "Instrument Serif", Georgia, serif;
 
   --text-xs: clamp(0.6875rem, 0.65rem + 0.12vw, 0.75rem);
   --text-sm: clamp(0.8125rem, 0.77rem + 0.18vw, 0.875rem);
