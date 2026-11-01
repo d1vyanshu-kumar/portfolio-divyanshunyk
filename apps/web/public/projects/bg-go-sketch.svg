@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 650" width="100%" height="100%">
+  <defs>
+    <!-- Radial Sunburst Gradient -->
+    <linearGradient id="sun-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fdf4e3"/>
+      <stop offset="50%" stop-color="#fae7c9"/>
+      <stop offset="100%" stop-color="#f3d4a6"/>
+    </linearGradient>
+    <radialGradient id="sun-center" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+      <stop offset="50%" stop-color="#fae2be" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#e8bf86" stop-opacity="0.2"/>
+    </radialGradient>
+    <pattern id="halftone-dots" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="6" cy="6" r="1.5" fill="#9e6e38" fill-opacity="0.12"/>
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="650" fill="url(#sun-grad)"/>
+  <rect width="1000" height="650" fill="url(#halftone-dots)"/>
+
+  <!-- Vintage Sunburst Rays Radiating from Center (500, 325) -->
+  <g fill="#deb378" fill-opacity="0.25">
+    <polygon points="500,325 -100,-100 50,-150"/>
+    <polygon points="500,325 200,-150 350,-150"/>
+    <polygon points="500,325 500,-150 650,-150"/>
+    <polygon points="500,325 800,-150 950,-150"/>
+    <polygon points="500,325 1100,-100 1150,50"/>
+    <polygon points="500,325 1150,200 1150,350"/>
+    <polygon points="500,325 1150,500 1100,650"/>
+    <polygon points="500,325 950,800 800,800"/>
+    <polygon points="500,325 650,800 500,800"/>
+    <polygon points="500,325 350,800 200,800"/>
+    <polygon points="500,325 50,800 -100,750"/>
+    <polygon points="500,325 -150,600 -150,450"/>
+    <polygon points="500,325 -150,300 -150,150"/>
+    <polygon points="500,325 -150,0 -100,-100"/>
+  </g>
+
+  <!-- Central Glow -->
+  <circle cx="500" cy="325" r="280" fill="url(#sun-center)"/>
+
+  <!-- Vintage Architectural / Concurrency Technical Border Lines -->
+  <g stroke="#8c6130" stroke-width="1.2" fill="none" opacity="0.6">
+    <!-- Top banner title -->
+    <text x="500" y="85" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="13" font-weight="900" fill="#694319" stroke="none" text-anchor="middle" letter-spacing="0.25em">HIGH-THROUGHPUT STORAGE RUNTIME</text>
+    <line x1="280" y1="96" x2="720" y2="96" stroke-dasharray="3,3"/>
+
+    <!-- Bottom benchmark stats -->
+    <text x="500" y="580" font-family="ui-monospace, monospace" font-size="12" font-weight="700" fill="#7a4e1d" stroke="none" text-anchor="middle" letter-spacing="0.1em">88,400 REQ/S • 0 ALLOCS/OP • ZERO DATA RACES</text>
+    <line x1="300" y1="595" x2="700" y2="595" stroke-dasharray="4,2"/>
+  </g>
+</svg>
