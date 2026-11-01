@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 650" width="100%" height="100%">
+  <defs>
+    <pattern id="bp-grid-2" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#7e9bbd" stroke-width="0.6" stroke-opacity="0.35"/>
+      <circle cx="0" cy="0" r="1" fill="#5c80a6" fill-opacity="0.5"/>
+    </pattern>
+    <pattern id="bp-sub-2" width="7" height="7" patternUnits="userSpaceOnUse">
+      <path d="M 7 0 L 0 0 0 7" fill="none" stroke="#7e9bbd" stroke-width="0.3" stroke-opacity="0.15"/>
+    </pattern>
+  </defs>
+
+  <rect width="1000" height="650" fill="none"/>
+  <rect width="1000" height="650" fill="url(#bp-sub-2)"/>
+  <rect width="1000" height="650" fill="url(#bp-grid-2)"/>
+
+  <!-- Mobile Touch Gesture Schematics in Background -->
+  <g stroke="#557c9e" stroke-width="1.2" fill="none" opacity="0.65" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Top-left Touch Interaction Ripple -->
+    <g transform="translate(60, 30)">
+      <circle cx="35" cy="35" r="14" stroke-dasharray="3,3"/>
+      <circle cx="35" cy="35" r="26"/>
+      <circle cx="35" cy="35" r="38" stroke-dasharray="4,4"/>
+      <path d="M 35 15 L 35 55 M 15 35 L 55 35"/>
+      <text x="35" y="85" font-family="ui-monospace, monospace" font-size="8.5" fill="#4a6d8c" stroke="none" text-anchor="middle">GESTURE_PINCH_ZOOM</text>
+    </g>
+
+    <!-- Top-center Interlocking Blockly Puzzle Blocks Sketch -->
+    <g transform="translate(360, 20)">
+      <path d="M 0 0 h 45 c 0 0 5 8 15 8 s 15 -8 15 -8 h 45 v 35 c 0 0 -8 5 -8 15 s 8 15 8 15 v 15 h -45 c 0 0 -5 -8 -15 -8 s -15 8 -15 8 h -45 v -15 c 0 0 8 -5 8 -15 s -8 -15 -8 -15 Z"/>
+      <text x="60" y="32" font-family="ui-monospace, monospace" font-size="9" fill="#4a6d8c" stroke="none" text-anchor="middle">WHEN.TOUCH_DRAG</text>
+
+      <!-- Second interlocking block -->
+      <path d="M 120 20 h 40 c 0 0 4 6 12 6 s 12 -6 12 -6 h 40 v 30 h -104 Z" stroke-dasharray="3,2"/>
+      <text x="172" y="38" font-family="ui-monospace, monospace" font-size="8" fill="#4a6d8c" stroke="none" text-anchor="middle">DO.SET_CANVAS_COORD</text>
+    </g>
+
+    <!-- Top-right Viewport Breakpoint Schematic -->
+    <g transform="translate(760, 25)">
+      <rect x="0" y="0" width="180" height="75" rx="6" stroke-dasharray="4,3"/>
+      <line x1="0" y1="18" x2="180" y2="18"/>
+      <text x="12" y="13" font-family="ui-monospace, monospace" font-size="8" fill="#4a6d8c" stroke="none">RESPONSIVE_DRAWER_GRID</text>
+      <line x1="50" y1="18" x2="50" y2="75"/>
+      <text x="25" y="48" font-family="ui-monospace, monospace" font-size="7.5" fill="#4a6d8c" stroke="none" text-anchor="middle">NAV</text>
+      <text x="115" y="48" font-family="ui-monospace, monospace" font-size="8" fill="#4a6d8c" stroke="none" text-anchor="middle">BLOCKLY_VIEWER</text>
+    </g>
+
+    <!-- Edge Labels -->
+    <text x="20" y="240" font-family="ui-monospace, monospace" font-size="8" fill="#557c9e" stroke="none" transform="rotate(-90, 20, 240)">UIBINDER // TOUCH HIERARCHY</text>
+    <text x="980" y="320" font-family="ui-monospace, monospace" font-size="8" fill="#557c9e" stroke="none" transform="rotate(90, 980, 320)">10M+ GLOBAL USERS SPEC</text>
+  </g>
+</svg>

@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 650" width="100%" height="100%">
+  <defs>
+    <!-- Technical Blueprint Grid Pattern -->
+    <pattern id="bp-grid-1" width="30" height="30" patternUnits="userSpaceOnUse">
+      <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#b89d82" stroke-width="0.6" stroke-opacity="0.35"/>
+      <circle cx="0" cy="0" r="1" fill="#a08060" fill-opacity="0.5"/>
+    </pattern>
+    <pattern id="bp-grid-sub" width="6" height="6" patternUnits="userSpaceOnUse">
+      <path d="M 6 0 L 0 0 0 6" fill="none" stroke="#b89d82" stroke-width="0.3" stroke-opacity="0.15"/>
+    </pattern>
+  </defs>
+
+  <!-- Background Base with warm blueprint paper feel -->
+  <rect width="1000" height="650" fill="none"/>
+  <rect width="1000" height="650" fill="url(#bp-grid-sub)"/>
+  <rect width="1000" height="650" fill="url(#bp-grid-1)"/>
+
+  <!-- Architectural Sketch Schematics in Background -->
+  <g stroke="#9e8065" stroke-width="1.2" fill="none" opacity="0.65" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Top-left Server Rack Blueprint Sketch -->
+    <rect x="40" y="30" width="140" height="90" rx="4" stroke-dasharray="4,3"/>
+    <line x1="50" y1="50" x2="170" y2="50"/>
+    <line x1="50" y1="70" x2="170" y2="70"/>
+    <line x1="50" y1="90" x2="170" y2="90"/>
+    <circle cx="60" cy="40" r="2.5" fill="#9e8065"/>
+    <circle cx="70" cy="40" r="2.5" fill="#9e8065"/>
+    <text x="50" y="22" font-family="ui-monospace, monospace" font-size="9" fill="#8c6d52" stroke="none">SYS_BARE_METAL // 10.0.4.12</text>
+
+    <!-- Top-center CDC Pipeline Architecture Graph -->
+    <g transform="translate(320, 25)">
+      <!-- DB Cylinder Sketch -->
+      <ellipse cx="60" cy="20" rx="35" ry="12"/>
+      <path d="M 25 20 v 35 a 35 12 0 0 0 70 0 v -35"/>
+      <text x="60" y="42" font-family="ui-monospace, monospace" font-size="8.5" fill="#8c6d52" stroke="none" text-anchor="middle">POSTGRES_WAL</text>
+
+      <!-- Flow Vector to Conductor -->
+      <path d="M 95 38 L 180 38" marker-end="url(#arrow)" stroke-dasharray="3,3"/>
+      <path d="M 175 34 L 182 38 L 175 42" fill="#9e8065"/>
+
+      <!-- Conductor State Node -->
+      <rect x="185" y="16" width="110" height="44" rx="4"/>
+      <text x="240" y="34" font-family="ui-monospace, monospace" font-size="8.5" fill="#8c6d52" stroke="none" text-anchor="middle">HOST_CONDUCTOR</text>
+      <text x="240" y="48" font-family="ui-monospace, monospace" font-size="7.5" fill="#a88565" stroke="none" text-anchor="middle">QUARKUS_NATIVE</text>
+
+      <!-- Flow to Kafka Engine -->
+      <path d="M 295 38 L 370 38" stroke-dasharray="3,3"/>
+      <path d="M 365 34 L 372 38 L 365 42" fill="#9e8065"/>
+
+      <rect x="375" y="16" width="90" height="44" rx="4"/>
+      <text x="420" y="34" font-family="ui-monospace, monospace" font-size="8.5" fill="#8c6d52" stroke="none" text-anchor="middle">EVENT_STREAM</text>
+      <text x="420" y="48" font-family="ui-monospace, monospace" font-size="7.5" fill="#a88565" stroke="none" text-anchor="middle">CDC_BUS</text>
+    </g>
+
+    <!-- Technical Dimension Lines & Markings -->
+    <g transform="translate(800, 40)">
+      <line x1="0" y1="20" x2="120" y2="20"/>
+      <line x1="0" y1="14" x2="0" y2="26"/>
+      <line x1="120" y1="14" x2="120" y2="26"/>
+      <text x="60" y="14" font-family="ui-monospace, monospace" font-size="8.5" fill="#8c6d52" stroke="none" text-anchor="middle">LATENCY &lt; 1.2ms</text>
+
+      <path d="M 20 50 L 100 50 M 20 65 L 80 65" stroke-dasharray="2,2"/>
+      <text x="20" y="82" font-family="ui-monospace, monospace" font-size="8" fill="#8c6d52" stroke="none">ANSIBLE_PULL_OPT</text>
+    </g>
+
+    <!-- Side Blueprint Border Annotations -->
+    <text x="20" y="240" font-family="ui-monospace, monospace" font-size="8" fill="#a88a6d" stroke="none" transform="rotate(-90, 20, 240)">FIG 01 // ORCHESTRATION PIPELINE SPEC</text>
+    <text x="980" y="320" font-family="ui-monospace, monospace" font-size="8" fill="#a88a6d" stroke="none" transform="rotate(90, 980, 320)">RFC #45 CONCURRENT DISCOVERY</text>
+  </g>
+</svg>
