@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 650" width="100%" height="100%">
+  <defs>
+    <!-- Cyber Mint to Emerald Radial Field -->
+    <radialGradient id="mesh-radial" cx="50%" cy="25%" r="65%">
+      <stop offset="0%" stop-color="#ecfdf5" stop-opacity="0.9"/>
+      <stop offset="40%" stop-color="#d1fae5" stop-opacity="0.6"/>
+      <stop offset="75%" stop-color="#f0fdf4" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.1"/>
+    </radialGradient>
+    <linearGradient id="mesh-emerald-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#059669"/>
+      <stop offset="50%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+    <linearGradient id="mesh-node-fill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#f0fdf4" stop-opacity="0.9"/>
+    </linearGradient>
+    <!-- Hexagonal Matrix Network Grid -->
+    <pattern id="mesh-grid-major" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#059669" stroke-width="0.7" stroke-opacity="0.25"/>
+      <circle cx="0" cy="0" r="1.5" fill="#10b981" fill-opacity="0.45"/>
+    </pattern>
+    <pattern id="mesh-grid-minor" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M 8 0 L 0 0 0 8" fill="none" stroke="#34d399" stroke-width="0.3" stroke-opacity="0.15"/>
+    </pattern>
+  </defs>
+
+  <!-- Ambient Base + Grids -->
+  <rect width="1000" height="650" fill="url(#mesh-radial)"/>
+  <rect width="1000" height="650" fill="url(#mesh-grid-minor)"/>
+  <rect width="1000" height="650" fill="url(#mesh-grid-major)"/>
+
+  <!-- ═══ TOP BORDER DISTRIBUTED CLUSTER RULER (Visible above mockup) ═══ -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#065f46" opacity="0.9">
+    <line x1="20" y1="16" x2="980" y2="16" stroke="url(#mesh-emerald-grad)" stroke-width="1.2"/>
+    <path d="
+      M 40 16 v -5 M 80 16 v -8 M 120 16 v -5 M 160 16 v -5 M 200 16 v -8 
+      M 240 16 v -5 M 280 16 v -5 M 320 16 v -8 M 360 16 v -5 M 400 16 v -5 
+      M 440 16 v -8 M 480 16 v -5 M 520 16 v -5 M 560 16 v -8 M 600 16 v -5 
+      M 640 16 v -5 M 680 16 v -8 M 720 16 v -5 M 760 16 v -5 M 800 16 v -8
+      M 840 16 v -5 M 880 16 v -5 M 920 16 v -8 M 960 16 v -5
+    " stroke="#059669" stroke-width="0.8"/>
+    <text x="24" y="29" font-weight="700" letter-spacing="0.1em" fill="#047857">BACKBONE // DISTRIBUTED KAFKA EVENT MESH</text>
+    <text x="500" y="29" text-anchor="middle" letter-spacing="0.12em" fill="#0d9488">AVRO SCHEMA REGISTRY &#8226; KEYCLOAK 24 JWT GATEWAY &#8226; RESILIENCE4J</text>
+    <text x="976" y="29" text-anchor="end" letter-spacing="0.08em" fill="#047857">THROUGHPUT // 14,850 MSG/S</text>
+  </g>
+
+  <!-- ═══ TOP-LEFT SCHEMATIC: Keycloak Security Shield & Token Ring (x=24..230) ═══ -->
+  <g transform="translate(24, 40)" stroke="#059669" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 30 6 L 60 18 V 46 C 60 64 30 78 30 78 C 30 78 0 64 0 46 V 18 Z" stroke-width="1.4" stroke="url(#mesh-emerald-grad)" fill="url(#mesh-node-fill)"/>
+    <circle cx="30" cy="40" r="5.5" stroke-width="1.1" stroke="#047857"/>
+    <path d="M 28 44 L 26 56 H 34 L 32 44 Z" stroke-width="1.1" fill="#059669" stroke="#047857"/>
+    <path d="M 72 34 H 112 L 122 24" stroke-width="1.3" stroke="#10b981" stroke-dasharray="2,2"/>
+    <polygon points="128,24 120,22 122,28" fill="#059669"/>
+    <text x="134" y="22" font-family="ui-monospace, monospace" font-size="7.5" fill="#065f46" stroke="none" font-weight="700">OAUTH2 / OIDC</text>
+    <text x="134" y="33" font-family="ui-monospace, monospace" font-size="7" fill="#0d9488" stroke="none">RS256 TOKEN RING</text>
+  </g>
+
+  <!-- ═══ TOP-CENTER SCHEMATIC: Kafka 3-Broker Cluster Mesh (x=268..710) ═══ -->
+  <g transform="translate(268, 38)" stroke="#059669" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Broker 1 -->
+    <g transform="translate(8, 6)">
+      <rect x="0" y="0" width="115" height="50" rx="5" stroke-width="1.4" stroke="url(#mesh-emerald-grad)" fill="url(#mesh-node-fill)"/>
+      <text x="57" y="19" font-family="ui-monospace, monospace" font-size="8" fill="#065f46" stroke="none" text-anchor="middle" font-weight="700">KAFKA_BROKER_01</text>
+      <text x="57" y="35" font-family="ui-monospace, monospace" font-size="7" fill="#059669" stroke="none" text-anchor="middle" font-weight="600">LEADER: [P0, P1]</text>
+    </g>
+
+    <!-- Vector Flow -->
+    <path d="M 130 31 L 160 31" stroke-width="1.5" stroke="url(#mesh-emerald-grad)" stroke-dasharray="3,2"/>
+    <polygon points="166,31 158,27 158,35" fill="#059669"/>
+
+    <!-- Avro Registry -->
+    <g transform="translate(172, 6)">
+      <rect x="0" y="0" width="122" height="50" rx="5" stroke-width="1.4" stroke="url(#mesh-emerald-grad)" fill="url(#mesh-node-fill)"/>
+      <text x="61" y="19" font-family="ui-monospace, monospace" font-size="8" fill="#581c87" stroke="none" text-anchor="middle" font-weight="700">AVRO REGISTRY</text>
+      <text x="61" y="35" font-family="ui-monospace, monospace" font-size="7" fill="#7c3aed" stroke="none" text-anchor="middle" font-weight="600">SCHEMA COMPAT: FULL</text>
+    </g>
+
+    <!-- Vector Flow -->
+    <path d="M 300 31 L 330 31" stroke-width="1.5" stroke="url(#mesh-emerald-grad)" stroke-dasharray="3,2"/>
+    <polygon points="336,31 328,27 328,35" fill="#059669"/>
+
+    <!-- Broker 2 -->
+    <g transform="translate(342, 6)">
+      <rect x="0" y="0" width="115" height="50" rx="5" stroke-width="1.4" stroke="url(#mesh-emerald-grad)" fill="url(#mesh-node-fill)"/>
+      <text x="57" y="19" font-family="ui-monospace, monospace" font-size="8" fill="#065f46" stroke="none" text-anchor="middle" font-weight="700">KAFKA_BROKER_02</text>
+      <text x="57" y="35" font-family="ui-monospace, monospace" font-size="7" fill="#10b981" stroke="none" text-anchor="middle" font-weight="600">REPLICA: ISR 3/3</text>
+    </g>
+  </g>
+
+  <!-- ═══ TOP-RIGHT SCHEMATIC: Resilience4j Circuit Breaker Dial (x=770..980) ═══ -->
+  <g transform="translate(770, 38)" stroke="#059669" fill="none" stroke-linecap="round">
+    <circle cx="34" cy="34" r="28" stroke-width="1.4" stroke="url(#mesh-emerald-grad)" fill="url(#mesh-node-fill)"/>
+    <circle cx="34" cy="14" r="5" fill="#10b981"/>
+    <circle cx="50" cy="44" r="5" stroke-width="1" stroke="#059669" stroke-dasharray="2,2"/>
+    <circle cx="18" cy="44" r="5" stroke-width="1" stroke="#059669" stroke-dasharray="2,2"/>
+    <text x="34" y="55" font-family="ui-monospace, monospace" font-size="6.5" fill="#047857" stroke="none" text-anchor="middle" font-weight="700">CIRCUIT: CLOSED</text>
+
+    <g transform="translate(76, 4)">
+      <line x1="0" y1="0" x2="130" y2="0" stroke-width="0.9" stroke="#059669"/>
+      <text x="6" y="14" font-family="ui-monospace, monospace" font-size="7.5" fill="#065f46" stroke="none" font-weight="700">GATEWAY RATE-LIMITER</text>
+      <text x="6" y="27" font-family="ui-monospace, monospace" font-size="7.5" fill="#059669" stroke="none" font-weight="600">REDIS DISTRIBUTED CACHE</text>
+      <text x="6" y="40" font-family="ui-monospace, monospace" font-size="7.5" fill="#7c3aed" stroke="none">DEAD LETTER TOPIC</text>
+      <line x1="0" y1="48" x2="130" y2="48" stroke-width="0.9" stroke="#059669"/>
+    </g>
+  </g>
+
+  <!-- ═══ LEFT MARGIN CAD BORDER (x=16..65) ═══ -->
+  <g transform="translate(18, 140)" stroke="#059669" fill="none" opacity="0.85" stroke-linecap="round">
+    <line x1="6" y1="0" x2="6" y2="440" stroke-width="1" stroke="url(#mesh-emerald-grad)"/>
+    <path d="M 2 40 h 8 M 2 80 h 8 M 2 120 h 8 M 2 160 h 8 M 2 200 h 8 M 2 240 h 8 M 2 280 h 8 M 2 320 h 8 M 2 360 h 8 M 2 400 h 8" stroke-width="0.7"/>
+    <text x="-220" y="22" font-family="ui-monospace, monospace" font-size="8" fill="#065f46" stroke="none" transform="rotate(-90)" letter-spacing="0.15em" font-weight="700">
+      DISTRIBUTED EVENT TOPOLOGY // AVRO SOURCING ARCHITECTURE
+    </text>
+    <polygon points="18,220 28,226 28,238 18,244 8,238 8,226" stroke-width="1" stroke="#059669" fill="url(#mesh-node-fill)"/>
+  </g>
+
+  <!-- ═══ RIGHT MARGIN CAD BORDER (x=935..985) ═══ -->
+  <g transform="translate(945, 140)" stroke="#059669" fill="none" opacity="0.85" stroke-linecap="round">
+    <line x1="28" y1="0" x2="28" y2="440" stroke-width="1" stroke="url(#mesh-emerald-grad)"/>
+    <path d="M 24 40 h 8 M 24 80 h 8 M 24 120 h 8 M 24 160 h 8 M 24 200 h 8 M 24 240 h 8 M 24 280 h 8 M 24 320 h 8 M 24 360 h 8 M 24 400 h 8" stroke-width="0.7"/>
+    <text x="80" y="-12" font-family="ui-monospace, monospace" font-size="8" fill="#065f46" stroke="none" transform="rotate(90)" letter-spacing="0.15em" font-weight="700">
+      REACTIVE CLUSTER BUS // 100% FAULT ISOLATION VERIFIED
+    </text>
+    <circle cx="12" cy="240" r="8" stroke-width="1" stroke="#059669" fill="url(#mesh-node-fill)"/>
+  </g>
+
+  <!-- ═══ BOTTOM CORNERS & ALIGNMENT CROSSES ═══ -->
+  <g stroke="#059669" stroke-width="1" opacity="0.75">
+    <path d="M 24 624 H 64 M 24 624 V 584"/>
+    <path d="M 976 624 H 936 M 976 624 V 584"/>
+    <circle cx="24" cy="624" r="3.5" fill="#059669"/>
+    <circle cx="976" cy="624" r="3.5" fill="#059669"/>
+  </g>
+</svg>
