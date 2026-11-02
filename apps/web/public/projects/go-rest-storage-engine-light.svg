@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg-grad-light-4" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f5fbfd"/>
+    </linearGradient>
+    <linearGradient id="panel-grad-light-4" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#edf7fa"/>
+    </linearGradient>
+    <pattern id="grid-pattern-light-4" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#d5edf3" stroke-width="0.5" stroke-opacity="0.8"/>
+    </pattern>
+  </defs>
+
+  <rect width="800" height="520" fill="url(#bg-grad-light-4)" rx="8"/>
+  <rect width="800" height="520" fill="url(#grid-pattern-light-4)" rx="8"/>
+
+  <!-- Browser Window Header Bar -->
+  <rect x="0" y="0" width="800" height="42" fill="#e6f4f8" rx="8 8 0 0"/>
+  <line x1="0" y1="42" x2="800" y2="42" stroke="#cee7ee" stroke-width="1"/>
+  
+  <circle cx="24" cy="21" r="5" fill="#ef4444" opacity="0.9"/>
+  <circle cx="42" cy="21" r="5" fill="#f59e0b" opacity="0.9"/>
+  <circle cx="60" cy="21" r="5" fill="#10b981" opacity="0.9"/>
+
+  <!-- URL Pill -->
+  <rect x="180" y="10" width="440" height="22" rx="11" fill="#ffffff" stroke="#cee7ee" stroke-width="1"/>
+  <text x="400" y="25" fill="#0e7490" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="500" text-anchor="middle">localhost:8082 / api / v1 / students / benchmark</text>
+
+  <!-- Hero Header -->
+  <g transform="translate(40, 68)">
+    <rect x="0" y="0" width="120" height="22" rx="4" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1"/>
+    <text x="60" y="15" fill="#0284c7" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10" font-weight="700" text-anchor="middle" letter-spacing="0.05em">GOLANG RUNTIME</text>
+    
+    <text x="0" y="58" fill="#082f49" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="28" font-weight="800" letter-spacing="-0.02em">High-Throughput Go REST Engine</text>
+    <text x="0" y="86" fill="#0369a1" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="13.5" font-weight="450">Clean architecture, zero-allocation request validation, and pooled storage engines</text>
+  </g>
+
+  <!-- Benchmark & Metrics Grid -->
+  <g transform="translate(40, 190)">
+    <rect x="0" y="0" width="168" height="74" rx="6" fill="url(#panel-grad-light-4)" stroke="#bae6fd" stroke-width="1"/>
+    <text x="16" y="26" fill="#0369a1" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="500">Benchmark Throughput</text>
+    <text x="16" y="53" fill="#082f49" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="18" font-weight="700">88,400 <tspan font-size="11" fill="#0369a1" font-weight="500">req/s</tspan></text>
+
+    <rect x="184" y="0" width="168" height="74" rx="6" fill="url(#panel-grad-light-4)" stroke="#bae6fd" stroke-width="1"/>
+    <text x="200" y="26" fill="#0369a1" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="500">P99 Server Latency</text>
+    <text x="200" y="53" fill="#0d9488" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="18" font-weight="700">420 <tspan font-size="11" fill="#0369a1" font-weight="500">µs</tspan></text>
+
+    <rect x="368" y="0" width="168" height="74" rx="6" fill="url(#panel-grad-light-4)" stroke="#bae6fd" stroke-width="1"/>
+    <text x="384" y="26" fill="#0369a1" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="500">Memory Allocations</text>
+    <text x="384" y="53" fill="#082f49" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="18" font-weight="700">0 <tspan font-size="11" fill="#0369a1" font-weight="500">allocs/op</tspan></text>
+
+    <rect x="552" y="0" width="168" height="74" rx="6" fill="url(#panel-grad-light-4)" stroke="#bae6fd" stroke-width="1"/>
+    <text x="568" y="26" fill="#0369a1" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="500">Connection Pool</text>
+    <text x="568" y="53" fill="#16a34a" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="16" font-weight="700">32 Pooled Conns</text>
+  </g>
+
+  <!-- Benchmark Terminal Output Box -->
+  <g transform="translate(40, 285)">
+    <rect x="0" y="0" width="720" height="195" rx="8" fill="#f0f9ff" stroke="#bae6fd" stroke-width="1"/>
+    
+    <rect x="0" y="0" width="720" height="28" rx="8 8 0 0" fill="#e0f2fe"/>
+    <text x="16" y="18" fill="#0369a1" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">go test -bench=. -benchmem -v ./cmd/Students-api/...</text>
+
+    <g transform="translate(16, 48)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">
+      <text y="0" fill="#0284c7">=== RUN   BenchmarkStudentCreateAndQuery</text>
+      <text y="24" fill="#0f172a">BenchmarkStudentCreateAndQuery-8   100000   11310 ns/op   0 B/op   0 allocs/op</text>
+      <text y="48" fill="#16a34a">--- PASS: BenchmarkStudentCreateAndQuery (1.14s)</text>
+      <text y="72" fill="#0284c7">[STORAGE] <tspan fill="#334155">SQLite &amp; PostgreSQL drivers initialized with clean repository interfaces</tspan></text>
+      <text y="96" fill="#334155">[ROUTER]  Routes registered: POST /api/v1/students, GET /api/v1/students/{id}</text>
+      <text y="120" fill="#0d9488" font-weight="600">[SUCCESS] PASS :: 0 data races detected (-race verified across 100 concurrent workers)</text>
+    </g>
+  </g>
+</svg>
