@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg-grad-light-2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f8f9fb"/>
+    </linearGradient>
+    <linearGradient id="panel-grad-light-2" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f3f4f8"/>
+    </linearGradient>
+    <pattern id="grid-pattern-light-2" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#e2e6ee" stroke-width="0.5" stroke-opacity="0.7"/>
+    </pattern>
+  </defs>
+
+  <rect width="800" height="520" fill="url(#bg-grad-light-2)" rx="8"/>
+  <rect width="800" height="520" fill="url(#grid-pattern-light-2)" rx="8"/>
+
+  <!-- Browser Window Header Bar -->
+  <rect x="0" y="0" width="800" height="42" fill="#ebedf2" rx="8 8 0 0"/>
+  <line x1="0" y1="42" x2="800" y2="42" stroke="#d9dde6" stroke-width="1"/>
+  
+  <circle cx="24" cy="21" r="5" fill="#ef4444" opacity="0.9"/>
+  <circle cx="42" cy="21" r="5" fill="#f59e0b" opacity="0.9"/>
+  <circle cx="60" cy="21" r="5" fill="#10b981" opacity="0.9"/>
+
+  <!-- URL Pill -->
+  <rect x="180" y="10" width="440" height="22" rx="11" fill="#ffffff" stroke="#d9dde6" stroke-width="1"/>
+  <text x="400" y="25" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="500" text-anchor="middle">ai2.appinventor.mit.edu / mobile-workspace</text>
+
+  <!-- Hero Header -->
+  <g transform="translate(40, 68)">
+    <rect x="0" y="0" width="135" height="22" rx="4" fill="#dbeafe" stroke="#93c5fd" stroke-width="1"/>
+    <text x="67" y="15" fill="#1d4ed8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10" font-weight="700" text-anchor="middle" letter-spacing="0.05em">MIT APP INVENTOR</text>
+    
+    <text x="0" y="58" fill="#0f172a" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="28" font-weight="800" letter-spacing="-0.02em">Touch-First Mobile IDE Workspace</text>
+    <text x="0" y="86" fill="#475569" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="13.5" font-weight="450">Responsive UiBinder layouts, gesture handling, and Blockly canvas for 10M+ users</text>
+  </g>
+
+  <!-- Mobile Workspace Preview Canvas -->
+  <g transform="translate(40, 185)">
+    <!-- Left Drawer (Components Palette) -->
+    <rect x="0" y="0" width="190" height="295" rx="8" fill="url(#panel-grad-light-2)" stroke="#dbe0ea" stroke-width="1"/>
+    <text x="18" y="28" fill="#64748b" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="700" letter-spacing="0.06em">PALETTE DRAWER</text>
+    
+    <!-- Component Items -->
+    <g transform="translate(14, 46)" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11">
+      <rect x="0" y="0" width="162" height="34" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+      <circle cx="18" cy="17" r="4" fill="#0284c7"/>
+      <text x="32" y="21" fill="#1e293b" font-weight="600">Button Component</text>
+
+      <rect x="0" y="44" width="162" height="34" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+      <circle cx="18" cy="17" r="4" fill="#16a34a"/>
+      <text x="32" y="21" fill="#1e293b" font-weight="600">Canvas &amp; Sprites</text>
+
+      <rect x="0" y="88" width="162" height="34" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+      <circle cx="18" cy="17" r="4" fill="#8b5cf6"/>
+      <text x="32" y="21" fill="#1e293b" font-weight="600">Accelerometer Sensor</text>
+
+      <rect x="0" y="132" width="162" height="34" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+      <circle cx="18" cy="17" r="4" fill="#f59e0b"/>
+      <text x="32" y="21" fill="#1e293b" font-weight="600">Clock Timer</text>
+    </g>
+
+    <!-- Center Phone Screen Viewport -->
+    <g transform="translate(210, 0)">
+      <rect x="0" y="0" width="190" height="295" rx="16" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+      <rect x="65" y="8" width="60" height="8" rx="4" fill="#e2e8f0"/>
+      <rect x="15" y="26" width="160" height="245" rx="6" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1"/>
+      
+      <!-- Simulated Touch App UI inside Phone -->
+      <text x="95" y="60" fill="#0f172a" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="12" font-weight="700" text-anchor="middle">Color Sketcher</text>
+      <circle cx="95" cy="130" r="38" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2"/>
+      <path d="M 75 130 Q 95 105 115 130" fill="none" stroke="#0284c7" stroke-width="3" stroke-linecap="round"/>
+      <rect x="35" y="200" width="120" height="30" rx="6" fill="#0284c7"/>
+      <text x="95" y="219" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle">Clear Canvas</text>
+    </g>
+
+    <!-- Right Blockly Blocks Workspace -->
+    <g transform="translate(420, 0)">
+      <rect x="0" y="0" width="300" height="295" rx="8" fill="url(#panel-grad-light-2)" stroke="#dbe0ea" stroke-width="1"/>
+      <text x="18" y="28" fill="#64748b" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="700" letter-spacing="0.06em">BLOCKLY LOGIC CANVAS</text>
+
+      <!-- Block 1 -->
+      <g transform="translate(18, 50)">
+        <path d="M 0 0 H 60 C 65 0 70 5 70 10 C 70 15 75 20 80 20 C 85 20 90 15 90 10 C 90 5 95 0 100 0 H 260 V 42 H 0 Z" fill="#d97706" rx="4"/>
+        <text x="14" y="26" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">when Canvas1 .Touched do</text>
+      </g>
+
+      <!-- Block 2 (Nested inside Block 1) -->
+      <g transform="translate(36, 102)">
+        <path d="M 0 0 H 50 C 55 0 60 5 60 10 C 60 15 65 20 70 20 C 75 20 80 15 80 10 C 80 5 85 0 90 0 H 224 V 40 H 0 Z" fill="#0284c7" rx="4"/>
+        <text x="14" y="25" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">call Canvas1 .DrawCircle</text>
+      </g>
+
+      <!-- Block 3 -->
+      <g transform="translate(18, 160)">
+        <path d="M 0 0 H 60 C 65 0 70 5 70 10 C 70 15 75 20 80 20 C 85 20 90 15 90 10 C 90 5 95 0 100 0 H 260 V 42 H 0 Z" fill="#7c3aed" rx="4"/>
+        <text x="14" y="26" fill="#ffffff" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="600">when ButtonClear .Click do</text>
+      </g>
+    </g>
+  </g>
+</svg>
