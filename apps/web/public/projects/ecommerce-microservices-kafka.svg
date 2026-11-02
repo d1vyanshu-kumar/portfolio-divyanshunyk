@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg-grad-3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#120c18"/>
+      <stop offset="100%" stop-color="#1e1328"/>
+    </linearGradient>
+    <linearGradient id="accent-3" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#c026d3"/>
+      <stop offset="100%" stop-color="#e879f9"/>
+    </linearGradient>
+    <linearGradient id="node-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#241732"/>
+      <stop offset="100%" stop-color="#1a1124"/>
+    </linearGradient>
+    <pattern id="grid-pattern-3" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#362247" stroke-width="0.5" stroke-opacity="0.4"/>
+    </pattern>
+  </defs>
+
+  <rect width="800" height="520" fill="url(#bg-grad-3)" rx="8"/>
+  <rect width="800" height="520" fill="url(#grid-pattern-3)" rx="8"/>
+
+  <!-- Browser Window Header Bar -->
+  <rect x="0" y="0" width="800" height="42" fill="#1a1124" rx="8 8 0 0"/>
+  <line x1="0" y1="42" x2="800" y2="42" stroke="#362347" stroke-width="1"/>
+  
+  <circle cx="24" cy="21" r="5" fill="#ef4444" opacity="0.8"/>
+  <circle cx="42" cy="21" r="5" fill="#f59e0b" opacity="0.8"/>
+  <circle cx="60" cy="21" r="5" fill="#10b981" opacity="0.8"/>
+
+  <!-- URL Pill -->
+  <rect x="180" y="10" width="440" height="22" rx="11" fill="#100a17" stroke="#332145" stroke-width="1"/>
+  <text x="400" y="25" fill="#b99ec7" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="500" text-anchor="middle">cluster.internal / gateway:9000 / mesh-observability</text>
+
+  <!-- Hero Header -->
+  <g transform="translate(40, 68)">
+    <rect x="0" y="0" width="135" height="22" rx="4" fill="#a855f7" fill-opacity="0.15" stroke="#a855f7" stroke-width="1"/>
+    <text x="67" y="15" fill="#d8b4fe" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10.5" font-weight="700" text-anchor="middle" letter-spacing="0.05em">EVENT BACKBONE</text>
+    
+    <text x="0" y="58" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="28" font-weight="800" letter-spacing="-0.02em">Distributed Event-Driven Microservices</text>
+    <text x="0" y="86" fill="#be9fc9" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="13.5" font-weight="400">Kafka Avro event sourcing, Keycloak 24 OAuth2 gateway, and Resilience4j fallbacks</text>
+  </g>
+
+  <!-- Service Nodes Mesh Diagram -->
+  <g transform="translate(40, 185)">
+    <!-- API Gateway Box -->
+    <rect x="0" y="20" width="160" height="90" rx="8" fill="url(#node-grad)" stroke="#4e2e6b" stroke-width="1"/>
+    <circle cx="16" cy="42" r="4" fill="#10b981"/>
+    <text x="26" y="46" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="13" font-weight="700">API Gateway</text>
+    <text x="16" y="68" fill="#a78bfa" font-family="ui-monospace, monospace" font-size="10.5">Spring Cloud Gateway</text>
+    <text x="16" y="86" fill="#7c638c" font-family="ui-monospace, monospace" font-size="10">JWT OAuth2 Bearer</text>
+
+    <!-- Connector Lines -->
+    <path d="M 160 65 L 230 65" stroke="#a855f7" stroke-width="2" stroke-dasharray="4,4"/>
+
+    <!-- Kafka Event Bus Central Box -->
+    <rect x="230" y="0" width="260" height="130" rx="10" fill="#170d24" stroke="#a855f7" stroke-width="1.5"/>
+    <rect x="245" y="14" width="80" height="20" rx="4" fill="#a855f7" fill-opacity="0.2"/>
+    <text x="285" y="28" fill="#e9d5ff" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10" font-weight="700" text-anchor="middle">KAFKA MESH</text>
+    <text x="245" y="58" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="800">order-events-topic</text>
+    <text x="245" y="76" fill="#9d7ea8" font-family="ui-monospace, monospace" font-size="10.5">Avro Schema Registry :8081</text>
+    <text x="245" y="98" fill="#10b981" font-family="ui-monospace, monospace" font-size="11" font-weight="600">Lag: 0 ms | Partition: 3x</text>
+
+    <!-- Downstream Services -->
+    <g transform="translate(530, 0)">
+      <!-- Order Service -->
+      <rect x="0" y="0" width="190" height="60" rx="6" fill="url(#node-grad)" stroke="#4a2c66" stroke-width="1"/>
+      <circle cx="16" cy="24" r="4" fill="#10b981"/>
+      <text x="26" y="28" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="12" font-weight="700">Order-Service (8081)</text>
+      <text x="16" y="46" fill="#9d7ea8" font-family="ui-monospace, monospace" font-size="10">Resilience4j Circuit: CLOSED</text>
+
+      <!-- Inventory Service -->
+      <rect x="0" y="70" width="190" height="60" rx="6" fill="url(#node-grad)" stroke="#4a2c66" stroke-width="1"/>
+      <circle cx="16" cy="24" r="4" fill="#10b981"/>
+      <text x="26" y="28" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="12" font-weight="700">Inventory-Service (8082)</text>
+      <text x="16" y="46" fill="#9d7ea8" font-family="ui-monospace, monospace" font-size="10">Dead-Letter Fallback Queue</text>
+    </g>
+
+    <!-- Bottom Telemetry Banner -->
+    <g transform="translate(0, 150)">
+      <rect x="0" y="0" width="720" height="135" rx="8" fill="#12091c" stroke="#362247" stroke-width="1"/>
+      
+      <!-- Metrics Columns -->
+      <g transform="translate(24, 30)">
+        <text y="0" fill="#9d7ea8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="600">DISPATCH LATENCY</text>
+        <text y="28" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="22" font-weight="800">14.2 <tspan font-size="12" fill="#9d7ea8">ms (P99)</tspan></text>
+      </g>
+
+      <g transform="translate(200, 30)">
+        <text y="0" fill="#9d7ea8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="600">SECURITY REALM</text>
+        <text y="28" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="20" font-weight="800">Keycloak 24.0</text>
+      </g>
+
+      <g transform="translate(380, 30)">
+        <text y="0" fill="#9d7ea8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="600">CIRCUIT BREAKERS</text>
+        <text y="28" fill="#10b981" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="20" font-weight="800">0 Outages (100% Up)</text>
+      </g>
+
+      <g transform="translate(560, 30)">
+        <text y="0" fill="#9d7ea8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="600">OBSERVABILITY</text>
+        <text y="28" fill="#38bdf8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="20" font-weight="800">Zipkin + Prom</text>
+      </g>
+
+      <!-- Bottom Status Bar -->
+      <line x1="0" y1="88" x2="720" y2="88" stroke="#251633" stroke-width="1"/>
+      <text x="24" y="112" fill="#715b7a" font-family="ui-monospace, monospace" font-size="11">docker compose up -d | 6 microservices clusters synchronized across decoupled databases</text>
+    </g>
+  </g>
+</svg>
