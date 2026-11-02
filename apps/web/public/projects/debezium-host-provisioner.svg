@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bg-grad-1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0c0e14"/>
+      <stop offset="100%" stop-color="#141824"/>
+    </linearGradient>
+    <linearGradient id="accent-1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ee0000"/>
+      <stop offset="100%" stop-color="#ff4444"/>
+    </linearGradient>
+    <linearGradient id="panel-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#191e2e"/>
+      <stop offset="100%" stop-color="#121622"/>
+    </linearGradient>
+    <pattern id="grid-pattern-1" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#252c42" stroke-width="0.5" stroke-opacity="0.35"/>
+    </pattern>
+  </defs>
+
+  <!-- Base Canvas -->
+  <rect width="800" height="520" fill="url(#bg-grad-1)" rx="8"/>
+  <rect width="800" height="520" fill="url(#grid-pattern-1)" rx="8"/>
+
+  <!-- Browser Window Header Bar -->
+  <rect x="0" y="0" width="800" height="42" fill="#151926" rx="8 8 0 0"/>
+  <line x1="0" y1="42" x2="800" y2="42" stroke="#262d42" stroke-width="1"/>
+  
+  <!-- Window Dots -->
+  <circle cx="24" cy="21" r="5" fill="#ef4444" opacity="0.8"/>
+  <circle cx="42" cy="21" r="5" fill="#f59e0b" opacity="0.8"/>
+  <circle cx="60" cy="21" r="5" fill="#10b981" opacity="0.8"/>
+
+  <!-- URL Pill -->
+  <rect x="180" y="10" width="440" height="22" rx="11" fill="#0d1017" stroke="#252c40" stroke-width="1"/>
+  <text x="400" y="25" fill="#8896b3" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="500" text-anchor="middle">debezium.io / orchestra / host-conductor (v3.6.0)</text>
+
+  <!-- Hero Header -->
+  <g transform="translate(40, 68)">
+    <rect x="0" y="0" width="90" height="22" rx="4" fill="#ee0000" fill-opacity="0.15" stroke="#ee0000" stroke-width="1"/>
+    <text x="45" y="15" fill="#ff4d4d" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="10.5" font-weight="700" text-anchor="middle" letter-spacing="0.05em">RED HAT ECOSYSTEM</text>
+    
+    <text x="0" y="58" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="28" font-weight="800" letter-spacing="-0.02em">Host-Based Change Data Capture</text>
+    <text x="0" y="86" fill="#8f9eb8" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="13.5" font-weight="400">Bare-metal Ansible host discovery and native Quarkus CDI selection engine</text>
+  </g>
+
+  <!-- Telemetry Metrics Grid -->
+  <g transform="translate(40, 190)">
+    <!-- Metric 1 -->
+    <rect x="0" y="0" width="168" height="74" rx="6" fill="url(#panel-grad)" stroke="#273047" stroke-width="1"/>
+    <text x="16" y="26" fill="#8393b0" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="500">Pipeline State</text>
+    <circle cx="18" cy="48" r="4" fill="#10b981"/>
+    <text x="30" y="53" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="16" font-weight="700">SYNCHRONIZED</text>
+
+    <!-- Metric 2 -->
+    <rect x="184" y="0" width="168" height="74" rx="6" fill="url(#panel-grad)" stroke="#273047" stroke-width="1"/>
+    <text x="200" y="26" fill="#8393b0" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="500">Event Throughput</text>
+    <text x="200" y="53" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="18" font-weight="700">42,850 <tspan font-size="11" fill="#8393b0" font-weight="500">evt/s</tspan></text>
+
+    <!-- Metric 3 -->
+    <rect x="368" y="0" width="168" height="74" rx="6" fill="url(#panel-grad)" stroke="#273047" stroke-width="1"/>
+    <text x="384" y="26" fill="#8393b0" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="500">Replication Lag</text>
+    <text x="384" y="53" fill="#10b981" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="18" font-weight="700">1.2 <tspan font-size="11" fill="#8393b0" font-weight="500">ms (P99)</tspan></text>
+
+    <!-- Metric 4 -->
+    <rect x="552" y="0" width="168" height="74" rx="6" fill="url(#panel-grad)" stroke="#273047" stroke-width="1"/>
+    <text x="568" y="26" fill="#8393b0" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="11" font-weight="500">Orchestrator</text>
+    <text x="568" y="53" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="700">Native Quarkus</text>
+  </g>
+
+  <!-- Interactive Terminal / Architecture Flow Box -->
+  <g transform="translate(40, 285)">
+    <rect x="0" y="0" width="720" height="195" rx="8" fill="#090b10" stroke="#252d42" stroke-width="1"/>
+    
+    <!-- Top inner terminal bar -->
+    <rect x="0" y="0" width="720" height="28" rx="8 8 0 0" fill="#121620"/>
+    <text x="16" y="18" fill="#6c7c99" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.5">terminal :: debezium-conductor-host-daemon</text>
+
+    <!-- Log Lines -->
+    <g transform="translate(16, 48)" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5">
+      <text y="0" fill="#10b981">[INFO] <tspan fill="#d4dded">Discovered remote bare-metal host target at 10.0.4.12:22</tspan></text>
+      <text y="24" fill="#10b981">[INFO] <tspan fill="#d4dded">Parsed ssh_config(5) rules successfully with zero native dependencies</tspan></text>
+      <text y="48" fill="#38bdf8">[EXEC] <tspan fill="#d4dded">Triggered Ansible host-provisioning task: pulling debezium/server:3.6.0</tspan></text>
+      <text y="72" fill="#10b981">[DONE] <tspan fill="#d4dded">Container provisioned in 10m 43s; CDC change streaming started</tspan></text>
+      <text y="96" fill="#a855f7">[METRICS] <tspan fill="#d4dded">PostgreSQL WAL stream active: 0 dropped events, zero deadlocks</tspan></text>
+      <text y="120" fill="#f59e0b">[STATUS] <tspan fill="#ffffff">Pipeline ACTIVE | Conductor state machine: IDLE_MONITORING</tspan></text>
+    </g>
+  </g>
+</svg>
