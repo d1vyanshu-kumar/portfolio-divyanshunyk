@@ -18,12 +18,14 @@ const token = process.env.GITHUB_TOKEN;
 
 if (!token) {
   console.log(
-    "[fetch-github-data] GITHUB_TOKEN not found in environment. Preserving verified seed data in github.json."
+    "[fetch-github-data] GITHUB_TOKEN not found in environment. Preserving verified seed data in github.json.",
   );
   process.exit(0);
 }
 
-console.log("[fetch-github-data] GITHUB_TOKEN detected. Fetching live GitHub statistics...");
+console.log(
+  "[fetch-github-data] GITHUB_TOKEN detected. Fetching live GitHub statistics...",
+);
 
 async function fetchGitHubData() {
   const username = "d1vyanshu-kumar";
@@ -37,17 +39,19 @@ async function fetchGitHubData() {
     // Search for PRs authored by user
     const prsRes = await fetch(
       `https://api.github.com/search/issues?q=author:${username}+type:pr&per_page=100`,
-      { headers }
+      { headers },
     );
 
     if (!prsRes.ok) {
-      throw new Error(`GitHub API returned status ${prsRes.status}: ${prsRes.statusText}`);
+      throw new Error(
+        `GitHub API returned status ${prsRes.status}: ${prsRes.statusText}`,
+      );
     }
 
     const prsData = await prsRes.json();
     const items = prsData.items || [];
 
-    const mergedPrs = items.filter((pr) => pr.pull_request?.merged_at || pr.state === "closed");
+    const mergedPrs = items.filter((pr) => pr.pull_request?.merged_at);
     const orgsSet = new Set();
     const reposSet = new Set();
 
@@ -58,6 +62,21 @@ async function fetchGitHubData() {
       orgsSet.add(owner);
       reposSet.add(`${owner}/${repo}`);
     });
+
+    // Fetch recent merged PRs for the activity feed (last 10)
+    const recentMerged = mergedPrs
+      .sort((a, b) => new Date(b.pull_request.merged_at) - new Date(a.pull_request.merged_at))
+      .slice(0, 8)
+      .map((pr) => {
+        const parts = pr.repository_url.split("/");
+        return {
+          title: pr.title,
+          repo: `${parts[parts.length - 2]}/${parts[parts.length - 1]}`,
+          url: pr.html_url,
+          mergedAt: pr.pull_request.merged_at,
+          number: pr.number,
+        };
+      });
 
     const output = {
       _source: "api",
@@ -70,12 +89,15 @@ async function fetchGitHubData() {
       languages: ["Java", "TypeScript", "JavaScript", "Python", "Go"],
       repos: Array.from(reposSet),
       orgs: Array.from(orgsSet).map((name) => ({ name })),
+      recentMerged,
     };
 
     fs.writeFileSync(outputPath, JSON.stringify(output, null, 2) + "\n");
     console.log(`[fetch-github-data] Successfully updated ${outputPath}`);
   } catch (err) {
-    console.warn(`[fetch-github-data] Failed to refresh live data: ${err.message}. Retaining seed.`);
+    console.warn(
+      `[fetch-github-data] Failed to refresh live data: ${err.message}. Retaining seed.`,
+    );
   }
 }
 
