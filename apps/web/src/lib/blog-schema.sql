@@ -36,7 +36,7 @@ create table if not exists public.comments (
   author_name text not null,
   author_email text,
   content text not null,
-  is_approved boolean default true,
+  is_approved boolean default false,
   created_at timestamp with time zone default now()
 );
 
@@ -56,30 +56,96 @@ alter table public.comments enable row level security;
 alter table public.likes enable row level security;
 
 -- RLS Policies
--- Posts: anyone reads published, authenticated can write all
-create policy "Public read published posts" on public.posts for select using (is_published = true);
-create policy "Admin full access posts" on public.posts for all using (auth.role() = 'authenticated');
+-- The dashboard is personal tooling. An arbitrary authenticated account must
+-- never be able to publish posts or read the subscriber list.
+create or replace function public.is_site_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce(auth.jwt() ->> 'email', '') = 'kumardivyanshu118@gmail.com';
+$$;
 
--- Post images: public read, authenticated write
-create policy "Public read post images" on public.post_images for select using (true);
-create policy "Admin write post images" on public.post_images for all using (auth.role() = 'authenticated');
+-- Posts: public sees only published content; the owner manages all posts.
+create policy "Public read published posts" on public.posts for select using (is_published = true or public.is_site_admin());
+create policy "Site admin manages posts" on public.posts for all to authenticated using (public.is_site_admin()) with check (public.is_site_admin());
 
--- Comments: public read approved, anyone can insert
+-- Draft image URLs are not a public gallery.
+create policy "Public read published post images" on public.post_images for select using (
+  public.is_site_admin() or exists (
+    select 1 from public.posts where posts.id = post_images.post_id and posts.is_published = true
+  )
+);
+create policy "Site admin manages post images" on public.post_images for all to authenticated using (public.is_site_admin()) with check (public.is_site_admin());
+
+-- Comments: public read approved; incoming comments require owner approval.
 create policy "Public read approved comments" on public.comments for select using (is_approved = true);
-create policy "Anyone can comment" on public.comments for insert with check (true);
+create policy "Public may submit bounded comments" on public.comments for insert to anon, authenticated with check (
+  is_approved = false
+  and char_length(trim(author_name)) between 1 and 80
+  and char_length(trim(content)) between 1 and 1000
+  and exists (select 1 from public.posts where posts.id = comments.post_id and posts.is_published = true)
+);
+create policy "Site admin manages comments" on public.comments for all to authenticated using (public.is_site_admin()) with check (public.is_site_admin());
 
--- Likes: full anonymous access
-create policy "Public read likes" on public.likes for select using (true);
-create policy "Anyone can like" on public.likes for insert with check (true);
-create policy "Anyone can unlike" on public.likes for delete using (true);
+-- Likes intentionally have no table policies. The functions below expose only
+-- a count, the current browser token's state, and a safe toggle operation.
+create or replace function public.get_like_count(target_post_id uuid)
+returns integer
+language sql
+security definer
+set search_path = public
+as $$
+  select count(*)::integer from public.likes where post_id = target_post_id;
+$$;
+
+create or replace function public.has_liked(target_post_id uuid, visitor_token text)
+returns boolean
+language sql
+security definer
+set search_path = public
+as $$
+  select exists(select 1 from public.likes where post_id = target_post_id and fingerprint = visitor_token);
+$$;
+
+create or replace function public.toggle_like(target_post_id uuid, visitor_token text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if char_length(visitor_token) < 20 or char_length(visitor_token) > 128 then
+    raise exception 'Invalid visitor token';
+  end if;
+  if not exists (select 1 from public.posts where id = target_post_id and is_published = true) then
+    raise exception 'Post is not available';
+  end if;
+  if exists (select 1 from public.likes where post_id = target_post_id and fingerprint = visitor_token) then
+    delete from public.likes where post_id = target_post_id and fingerprint = visitor_token;
+    return false;
+  end if;
+  insert into public.likes (post_id, fingerprint) values (target_post_id, visitor_token);
+  return true;
+end;
+$$;
+
+revoke all on function public.get_like_count(uuid) from public;
+revoke all on function public.has_liked(uuid, text) from public;
+revoke all on function public.toggle_like(uuid, text) from public;
+grant execute on function public.get_like_count(uuid) to anon, authenticated;
+grant execute on function public.has_liked(uuid, text) to anon, authenticated;
+grant execute on function public.toggle_like(uuid, text) to anon, authenticated;
 
 -- Enable Realtime for live updates
 alter publication supabase_realtime add table public.comments;
-alter publication supabase_realtime add table public.likes;
 
 -- Storage: Create bucket via Supabase Dashboard
 -- Storage > New bucket > Name: "blog-images" > Public: ON
--- Then add policy: INSERT allowed for authenticated users only
+-- Then add a storage policy that permits INSERT/UPDATE/DELETE only when
+-- public.is_site_admin() is true. Do not use "authenticated" as a substitute.
 
 -- SUBSCRIBERS (Email notifications)
 create table if not exists public.subscribers (
@@ -91,11 +157,9 @@ create table if not exists public.subscribers (
 
 alter table public.subscribers enable row level security;
 
--- Subscribers policies
+-- Subscribers: anyone can opt in; only the site owner can read or manage it.
 create policy "Anyone can subscribe" on public.subscribers for insert with check (true);
-create policy "Admin read subscribers" on public.subscribers for select using (auth.role() = 'authenticated');
-create policy "Admin update subscribers" on public.subscribers for update using (auth.role() = 'authenticated');
-create policy "Admin delete subscribers" on public.subscribers for delete using (auth.role() = 'authenticated');
+create policy "Site admin manages subscribers" on public.subscribers for all to authenticated using (public.is_site_admin()) with check (public.is_site_admin());
 
 -- Enable pg_net extension for async HTTP requests (Resend integration)
 create extension if not exists pg_net with schema extensions;
