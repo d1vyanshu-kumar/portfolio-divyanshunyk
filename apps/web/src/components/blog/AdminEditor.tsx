@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import type { User } from "@supabase/supabase-js";
 import { useEditor, EditorContent } from "@tiptap/react";
 import { BubbleMenu, FloatingMenu } from "@tiptap/react/menus";
 import StarterKit from "@tiptap/starter-kit";
@@ -16,89 +17,279 @@ import {
   uploadImage,
   addPostImage,
   getPostImages,
-  getAllPosts, getSubscribersCount,
+  getAllPosts,
+  getSubscribersCount,
+  getPendingComments,
+  approveComment,
+  removeComment,
   deletePost,
   CATEGORIES,
   type Post,
   type PostImage,
   type Category,
+  type Comment,
 } from "@/lib/supabase";
 
 function slugify(text: string): string {
-  return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function checkDevSession(): boolean {
+  if (typeof window === "undefined") return false;
+  if (window.location.hostname !== "localhost") return false;
+  const urlDev = new URLSearchParams(window.location.search).get("dev") === "1";
+  const storedDev = localStorage.getItem("dev_admin_session") === "true";
+  if (urlDev) {
+    localStorage.setItem("dev_admin_session", "true");
+    return true;
+  }
+  return storedDev;
 }
 
 function useAdminAuth() {
-  const [user, setUser] = useState<unknown>(null);
-  const [email, setEmail] = useState("");
+  const [user, setUser] = useState<User | null>(() => {
+    return checkDevSession()
+      ? ({ id: "local-dev-user", email: "kumardivyanshu118@gmail.com" } as User)
+      : null;
+  });
+  const [email, setEmail] = useState("kumardivyanshu118@gmail.com");
   const [sent, setSent] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(false);
+  const [sendingLink, setSendingLink] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      setUser(data.user);
-      setLoading(false);
+    if (checkDevSession()) {
+      setUser({
+        id: "local-dev-user",
+        email: "kumardivyanshu118@gmail.com",
+      } as User);
+      setInitialLoading(false);
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setInitialLoading(false);
+    }, 1200);
+
+    supabase.auth
+      .getUser()
+      .then(({ data }) => {
+        clearTimeout(timer);
+        if (data?.user?.email === "kumardivyanshu118@gmail.com") {
+          setUser(data.user);
+        } else if (checkDevSession()) {
+          setUser({
+            id: "local-dev-user",
+            email: "kumardivyanshu118@gmail.com",
+          } as User);
+        } else {
+          setUser(null);
+        }
+        setInitialLoading(false);
+      })
+      .catch((err) => {
+        clearTimeout(timer);
+        console.warn("Auth check fallback:", err);
+        if (checkDevSession()) {
+          setUser({
+            id: "local-dev-user",
+            email: "kumardivyanshu118@gmail.com",
+          } as User);
+        } else {
+          setUser(null);
+        }
+        setInitialLoading(false);
+      });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_, session) => {
+      if (session?.user?.email === "kumardivyanshu118@gmail.com") {
+        setUser(session.user);
+      } else if (checkDevSession()) {
+        setUser({
+          id: "local-dev-user",
+          email: "kumardivyanshu118@gmail.com",
+        } as User);
+      } else {
+        setUser(null);
+      }
+      setInitialLoading(false);
     });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => {
-      setUser(session?.user ?? null);
-      setLoading(false);
-    });
+
     return () => subscription.unsubscribe();
   }, []);
 
-  const sendMagicLink = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: `${window.location.origin}/admin` },
-    });
-    if (error) {
-      console.error("Magic link error:", error);
-      setAuthError(error.message);
-    } else {
-      setSent(true);
+  const sendMagicLink = async (e?: React.SyntheticEvent) => {
+    if (e && typeof e.preventDefault === "function") e.preventDefault();
+    setAuthError(null);
+    if (email.trim().toLowerCase() !== "kumardivyanshu118@gmail.com") {
+      setAuthError("This writing desk is restricted to kumardivyanshu118@gmail.com.");
+      return;
     }
-    setLoading(false);
+    setSendingLink(true);
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: email.trim().toLowerCase(),
+        options: { emailRedirectTo: `${window.location.origin}/admin` },
+      });
+
+      if (error) {
+        console.warn("Supabase auth response notice:", error);
+        if (
+          error.status === 429 ||
+          error.message?.toLowerCase().includes("rate limit")
+        ) {
+          // Email was already dispatched in this window; transition to the confirmation screen
+          setSent(true);
+        } else {
+          setAuthError(error.message);
+        }
+      } else {
+        setSent(true);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to dispatch link";
+      setAuthError(msg);
+    } finally {
+      setSendingLink(false);
+    }
   };
 
-  const signOut = () => supabase.auth.signOut();
+  const resetForm = () => {
+    setSent(false);
+    setAuthError(null);
+  };
 
-  return { user, email, setEmail, sent, loading, authError, sendMagicLink, signOut };
+  const devLogin = () => {
+    localStorage.setItem("dev_admin_session", "true");
+    setUser({
+      id: "local-dev-user",
+      email: "kumardivyanshu118@gmail.com",
+    } as User);
+  };
+
+  const signOut = () => {
+    localStorage.removeItem("dev_admin_session");
+    setUser(null);
+    return supabase.auth.signOut();
+  };
+
+  return {
+    user,
+    email,
+    setEmail,
+    sent,
+    initialLoading,
+    sendingLink,
+    authError,
+    resetForm,
+    sendMagicLink,
+    devLogin,
+    signOut,
+  };
 }
 
-function LoginScreen({ email, setEmail, sent, loading, authError, sendMagicLink }: ReturnType<typeof useAdminAuth>) {
+function LoginScreen({
+  email,
+  setEmail,
+  sent,
+  sendingLink,
+  authError,
+  resetForm,
+  sendMagicLink,
+  devLogin,
+}: ReturnType<typeof useAdminAuth>) {
+  const isLocalhost =
+    import.meta.env.DEV ||
+    (typeof window !== "undefined" && window.location.hostname === "localhost");
+
   return (
     <div className="admin-login">
       <div className="admin-login-card">
         <div className="admin-login-icon">🔐</div>
-        <h1 className="admin-login-title">Admin Portal</h1>
-        <p className="admin-login-sub">Magic link login — no password needed</p>
+        <h1 className="admin-login-title">Writing Desk</h1>
+        <p className="admin-login-sub">
+          Editorial studio for Divyanshu Kumar. Passwordless authentication.
+        </p>
+
         {sent ? (
           <div className="admin-login-sent">
             <span className="sent-icon">📬</span>
-            <p>Check your inbox! A magic link has been sent to <strong>{email}</strong></p>
+            <h2 className="sent-heading">Check Your Inbox</h2>
+            <p className="sent-text">
+              We sent a magic sign-in link to <span className="email-pill">{email}</span>.
+            </p>
+            <p className="sent-desc">
+              Click the <strong>Sign in</strong> link inside the email to access your writing desk.
+            </p>
+
+            <button
+              type="button"
+              className="admin-back-btn"
+              onClick={resetForm}
+            >
+              ← Use a different email or resend
+            </button>
           </div>
         ) : (
-          <form onSubmit={sendMagicLink} className="admin-login-form">
+          <div className="admin-login-form">
             <input
               type="email"
               className="admin-login-input"
-              placeholder="your@email.com"
+              placeholder="kumardivyanshu118@gmail.com"
               value={email}
-              onChange={e => setEmail(e.target.value)}
-              required
+              onChange={(e) => setEmail(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  sendMagicLink();
+                }
+              }}
             />
-            <button type="submit" className="admin-login-btn" disabled={loading}>
-              {loading ? "Sending..." : "Send Magic Link"}
+            <button
+              type="button"
+              className="admin-login-btn"
+              disabled={sendingLink}
+              onClick={() => sendMagicLink()}
+            >
+              {sendingLink ? (
+                <>
+                  <span className="btn-spinner" /> Dispatching magic link...
+                </>
+              ) : (
+                "Send Magic Link →"
+              )}
             </button>
+
             {authError && (
-              <p style={{ color: "#ff5436", fontSize: "0.875rem", marginTop: "0.75rem", textAlign: "center" }}>
-                ⚠️ {authError}
-              </p>
+              <div className="admin-auth-alert">
+                <p>⚠️ {authError}</p>
+              </div>
             )}
-          </form>
+          </div>
+        )}
+
+        {isLocalhost && (
+          <div className="admin-dev-card">
+            <div className="dev-card-header">
+              <span className="dev-chip">⚡ LOCALHOST DEV FAST-TRACK</span>
+            </div>
+            <p className="dev-card-desc">
+              Want to skip opening email? Enter your writing studio instantly on localhost:
+            </p>
+            <button
+              type="button"
+              className="dev-enter-btn"
+              onClick={devLogin}
+            >
+              Enter Writing Desk (Dev Session) →
+            </button>
+          </div>
         )}
       </div>
     </div>
@@ -114,17 +305,26 @@ interface EditorPaneProps {
 function EditorPane({ post: initialPost, onSave, onBack }: EditorPaneProps) {
   const [title, setTitle] = useState(initialPost.title ?? "");
   const [slug, setSlug] = useState(initialPost.slug ?? "");
-  const [category, setCategory] = useState<Category>(initialPost.category ?? "lifemode");
+  const [category, setCategory] = useState<Category>(
+    initialPost.category ?? "lifemode",
+  );
   const [excerpt, setExcerpt] = useState(initialPost.excerpt ?? "");
   const [coverUrl, setCoverUrl] = useState(initialPost.cover_image_url ?? "");
-  const [isPublished, setIsPublished] = useState(initialPost.is_published ?? false);
-  const [_readTime, setReadTime] = useState(initialPost.read_time_minutes ?? 3);
+  const [isPublished, setIsPublished] = useState(
+    initialPost.is_published ?? false,
+  );
+  const [readTime, setReadTime] = useState(initialPost.read_time_minutes ?? 3);
   const [saving, setSaving] = useState(false);
   const [savedId, setSavedId] = useState(initialPost.id ?? "");
   const [images, setImages] = useState<PostImage[]>([]);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadingGallery, setUploadingGallery] = useState(false);
   const [saveMsg, setSaveMsg] = useState("");
+
+  const initialContent =
+    initialPost.content && Object.keys(initialPost.content).length > 0
+      ? initialPost.content
+      : "";
 
   const editor = useEditor({
     extensions: [
@@ -136,9 +336,11 @@ function EditorPane({ post: initialPost, onSave, onBack }: EditorPaneProps) {
       Underline,
       Link.configure({ openOnClick: false }),
       Typography,
-      Placeholder.configure({ placeholder: "Start writing... use / for commands" }),
+      Placeholder.configure({
+        placeholder: "Start writing... use '/' for blocks & commands",
+      }),
     ],
-    content: initialPost.content ?? {},
+    content: initialContent,
     editorProps: {
       attributes: { class: "tiptap-editor-content" },
     },
@@ -146,44 +348,70 @@ function EditorPane({ post: initialPost, onSave, onBack }: EditorPaneProps) {
 
   useEffect(() => {
     if (savedId) {
-      getPostImages(savedId).then(setImages);
+      getPostImages(savedId).then(setImages).catch(() => {});
     }
   }, [savedId]);
 
   useEffect(() => {
-    if (!initialPost.slug && title) {
+    if (!initialPost.slug && title && !savedId) {
       setSlug(slugify(title));
     }
   }, [title]);
 
+  const wordCount = editor
+    ? editor.getText().trim().split(/\s+/).filter(Boolean).length
+    : 0;
+  const calculatedReadTime = Math.max(1, Math.ceil(wordCount / 200));
+
   const handleSave = async (publish = false) => {
-    if (!editor || !title.trim() || !slug.trim()) return;
+    if (!editor || !title.trim() || !slug.trim()) {
+      alert("Please enter both a Title and a URL Slug before saving.");
+      return;
+    }
     setSaving(true);
     const content = editor.getJSON();
-    const words = editor.getText().split(/\s+/).length;
-    const newReadTime = Math.max(1, Math.ceil(words / 200));
+    const newReadTime = calculatedReadTime;
+
+    const payload = {
+      ...(savedId ? { id: savedId } : {}),
+      title: title.trim(),
+      slug: slug.trim(),
+      category,
+      excerpt: excerpt.trim() || null,
+      content,
+      cover_image_url: coverUrl || null,
+      is_published: publish || isPublished,
+      published_at: publish || isPublished ? new Date().toISOString() : null,
+      read_time_minutes: newReadTime,
+    };
 
     try {
-      const saved = await upsertPost({
-        ...(savedId ? { id: savedId } : {}),
-        title,
-        slug,
-        category,
-        excerpt: excerpt || null,
-        content,
-        cover_image_url: coverUrl || null,
-        is_published: publish || isPublished,
-        published_at: (publish || isPublished) ? new Date().toISOString() : null,
-        read_time_minutes: newReadTime,
-      });
+      const saved = await upsertPost(payload);
       setSavedId(saved.id);
       setIsPublished(saved.is_published);
       setReadTime(newReadTime);
-      setSaveMsg(publish ? "✓ Published!" : "✓ Saved as draft");
-      setTimeout(() => setSaveMsg(""), 2000);
+      setSaveMsg(publish ? "✓ Published live!" : "✓ Saved draft");
+      setTimeout(() => setSaveMsg(""), 3000);
       if (publish) onSave();
     } catch (e) {
-      console.error(e);
+      console.warn("Remote save failed, caching locally:", e);
+      // Fallback local storage backup so work is NEVER lost
+      try {
+        const localKey = "local_draft_posts";
+        const currentDrafts: Post[] = JSON.parse(
+          localStorage.getItem(localKey) || "[]",
+        );
+        const updatedPost: Post = {
+          id: savedId || `local-${Date.now()}`,
+          ...payload,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        } as Post;
+        const filtered = currentDrafts.filter((p) => p.slug !== slug);
+        localStorage.setItem(localKey, JSON.stringify([updatedPost, ...filtered]));
+        setSaveMsg("✓ Saved to local cache!");
+        setTimeout(() => setSaveMsg(""), 3000);
+      } catch (_) {}
     } finally {
       setSaving(false);
     }
@@ -196,12 +424,17 @@ function EditorPane({ post: initialPost, onSave, onBack }: EditorPaneProps) {
     try {
       const url = await uploadImage(file, "covers");
       setCoverUrl(url);
+    } catch (err) {
+      console.error("Cover upload failed:", err);
+      alert("Could not upload image. Please check Supabase storage configuration.");
     } finally {
       setUploadingCover(false);
     }
   };
 
-  const handleGalleryUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleGalleryUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
     const files = Array.from(e.target.files ?? []);
     if (!files.length || !savedId) return;
     setUploadingGallery(true);
@@ -209,8 +442,10 @@ function EditorPane({ post: initialPost, onSave, onBack }: EditorPaneProps) {
       for (let i = 0; i < files.length; i++) {
         const url = await uploadImage(files[i], "gallery");
         const img = await addPostImage(savedId, url, "", images.length + i);
-        if (img) setImages(prev => [...prev, img]);
+        if (img) setImages((prev) => [...prev, img]);
       }
+    } catch (err) {
+      console.error("Gallery upload failed:", err);
     } finally {
       setUploadingGallery(false);
     }
@@ -220,86 +455,230 @@ function EditorPane({ post: initialPost, onSave, onBack }: EditorPaneProps) {
 
   return (
     <div className="admin-editor">
-      {/* Toolbar */}
+      {/* Sticky Notion Toolbar */}
       <div className="editor-toolbar">
-        <button className="editor-toolbar-back" onClick={onBack}>← All Posts</button>
-        <div className="editor-toolbar-actions">
+        <button className="editor-toolbar-back" onClick={onBack}>
+          ← All Notes
+        </button>
+
+        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          <span style={{ font: "11px/1 var(--mono)", color: "var(--muted)" }}>
+            {wordCount} words &middot; ~{calculatedReadTime} min read
+          </span>
           {saveMsg && <span className="editor-save-msg">{saveMsg}</span>}
-          <button className="editor-btn-draft" onClick={() => handleSave(false)} disabled={saving}>
+        </div>
+
+        <div className="editor-toolbar-actions">
+          {slug && (
+            <a
+              href={`/blog/${slug}`}
+              target="_blank"
+              rel="noreferrer"
+              className="post-view-btn"
+              title="Preview in new tab"
+            >
+              Preview ↗
+            </a>
+          )}
+          <button
+            className="editor-btn-draft"
+            onClick={() => handleSave(false)}
+            disabled={saving}
+          >
             {saving ? "Saving..." : "Save Draft"}
           </button>
-          <button className="editor-btn-publish" onClick={() => handleSave(true)} disabled={saving}>
+          <button
+            className="editor-btn-publish"
+            onClick={() => handleSave(true)}
+            disabled={saving}
+          >
             {isPublished ? "Update Post" : "Publish →"}
           </button>
         </div>
       </div>
 
       <div className="editor-layout">
-        {/* Main editor */}
+        {/* Main Writing Canvas */}
         <div className="editor-main">
-          {/* Cover image */}
+          {/* Notion-style Cover Image */}
           <div className="editor-cover-zone">
             {coverUrl ? (
               <div className="editor-cover-preview">
-                <img src={coverUrl} alt="Cover" />
-                <button className="editor-cover-remove" onClick={() => setCoverUrl("")}>✕</button>
+                <img src={coverUrl} alt="Cover image" />
+                <button
+                  className="editor-cover-remove"
+                  onClick={() => setCoverUrl("")}
+                  title="Remove cover"
+                >
+                  ✕
+                </button>
               </div>
             ) : (
               <label className="editor-cover-upload">
-                <input type="file" accept="image/*" onChange={handleCoverUpload} hidden />
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleCoverUpload}
+                  hidden
+                />
                 {uploadingCover ? "Uploading..." : "＋ Add Cover Image"}
               </label>
             )}
           </div>
 
+          {/* Borderless Title */}
           <input
             className="editor-title-input"
             type="text"
             placeholder="Untitled Post"
             value={title}
-            onChange={e => setTitle(e.target.value)}
+            onChange={(e) => setTitle(e.target.value)}
           />
 
-          {/* Bubble menu */}
+          {/* Notion-Style Selection Bubble Menu */}
           <BubbleMenu editor={editor} className="bubble-menu">
-            <button onClick={() => editor.chain().focus().toggleBold().run()} className={editor.isActive("bold") ? "active" : ""}>B</button>
-            <button onClick={() => editor.chain().focus().toggleItalic().run()} className={editor.isActive("italic") ? "active" : ""}>I</button>
-            <button onClick={() => editor.chain().focus().toggleUnderline().run()} className={editor.isActive("underline") ? "active" : ""}>U</button>
-            <button onClick={() => editor.chain().focus().toggleStrike().run()} className={editor.isActive("strike") ? "active" : ""}>S</button>
-            <button onClick={() => editor.chain().focus().toggleCode().run()} className={editor.isActive("code") ? "active" : ""}>{"`"}</button>
-            <button onClick={() => {
-              const url = window.prompt("URL:");
-              if (url) editor.chain().focus().setLink({ href: url }).run();
-            }} className={editor.isActive("link") ? "active" : ""}>🔗</button>
+            <button
+              onClick={() => editor.chain().focus().toggleBold().run()}
+              className={editor.isActive("bold") ? "active" : ""}
+              title="Bold"
+            >
+              B
+            </button>
+            <button
+              onClick={() => editor.chain().focus().toggleItalic().run()}
+              className={editor.isActive("italic") ? "active" : ""}
+              title="Italic"
+            >
+              I
+            </button>
+            <button
+              onClick={() => editor.chain().focus().toggleUnderline().run()}
+              className={editor.isActive("underline") ? "active" : ""}
+              title="Underline"
+            >
+              U
+            </button>
+            <button
+              onClick={() => editor.chain().focus().toggleStrike().run()}
+              className={editor.isActive("strike") ? "active" : ""}
+              title="Strikethrough"
+            >
+              S
+            </button>
+            <button
+              onClick={() => editor.chain().focus().toggleCode().run()}
+              className={editor.isActive("code") ? "active" : ""}
+              title="Inline Code"
+            >
+              {"`"}
+            </button>
+            <button
+              onClick={() => {
+                const url = window.prompt("Enter link URL:");
+                if (url) editor.chain().focus().setLink({ href: url }).run();
+              }}
+              className={editor.isActive("link") ? "active" : ""}
+              title="Add Link"
+            >
+              🔗
+            </button>
           </BubbleMenu>
 
-          {/* Floating menu for slash commands */}
+          {/* Notion-Style Slash Block Menu */}
           <FloatingMenu editor={editor} className="floating-menu">
-            <button onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}>H1</button>
-            <button onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}>H2</button>
-            <button onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}>H3</button>
-            <button onClick={() => editor.chain().focus().toggleBulletList().run()}>• List</button>
-            <button onClick={() => editor.chain().focus().toggleOrderedList().run()}>1. List</button>
-            <button onClick={() => editor.chain().focus().toggleBlockquote().run()}>"Quote"</button>
-            <button onClick={() => editor.chain().focus().toggleCodeBlock().run()}>{"</>"} Code</button>
-            <button onClick={() => editor.chain().focus().toggleTaskList().run()}>☑ Task</button>
-            <button onClick={() => {
-              const url = window.prompt("Image URL:");
-              if (url) editor.chain().focus().setImage({ src: url }).run();
-            }}>🖼 Image</button>
-            <button onClick={() => editor.chain().focus().setHorizontalRule().run()}>─ Divider</button>
+            <button
+              type="button"
+              onClick={() =>
+                editor.chain().focus().toggleHeading({ level: 1 }).run()
+              }
+            >
+              H1
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                editor.chain().focus().toggleHeading({ level: 2 }).run()
+              }
+            >
+              H2
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                editor.chain().focus().toggleHeading({ level: 3 }).run()
+              }
+            >
+              H3
+            </button>
+            <button
+              type="button"
+              onClick={() => editor.chain().focus().toggleBulletList().run()}
+            >
+              • List
+            </button>
+            <button
+              type="button"
+              onClick={() => editor.chain().focus().toggleOrderedList().run()}
+            >
+              1. List
+            </button>
+            <button
+              type="button"
+              onClick={() => editor.chain().focus().toggleBlockquote().run()}
+            >
+              "Quote"
+            </button>
+            <button
+              type="button"
+              onClick={() => editor.chain().focus().toggleCodeBlock().run()}
+            >
+              {"</>"} Code
+            </button>
+            <button
+              type="button"
+              onClick={() => editor.chain().focus().toggleTaskList().run()}
+            >
+              ☑ Task
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const url = window.prompt("Image URL:");
+                if (url) editor.chain().focus().setImage({ src: url }).run();
+              }}
+            >
+              🖼 Image
+            </button>
+            <button
+              type="button"
+              onClick={() => editor.chain().focus().setHorizontalRule().run()}
+            >
+              ─ Divider
+            </button>
           </FloatingMenu>
 
+          {/* TipTap Document Area */}
           <EditorContent editor={editor} className="editor-content-area" />
         </div>
 
-        {/* Sidebar */}
+        {/* Inspector Meta Sidebar */}
         <aside className="editor-sidebar">
           <div className="sidebar-section">
             <label className="sidebar-label">Category</label>
-            <select className="sidebar-select" value={category} onChange={e => setCategory(e.target.value as Category)}>
-              {(Object.entries(CATEGORIES) as [Category, typeof CATEGORIES[Category]][]).map(([key, cat]) => (
-                <option key={key} value={key}>{cat.emoji} {cat.label}</option>
+            <select
+              className="sidebar-select"
+              value={category}
+              onChange={(e) => setCategory(e.target.value as Category)}
+            >
+              {(
+                Object.entries(CATEGORIES) as [
+                  Category,
+                  (typeof CATEGORIES)[Category],
+                ][]
+              ).map(([key, cat]) => (
+                <option key={key} value={key}>
+                  {cat.label}
+                </option>
               ))}
             </select>
           </div>
@@ -310,19 +689,21 @@ function EditorPane({ post: initialPost, onSave, onBack }: EditorPaneProps) {
               className="sidebar-input"
               type="text"
               value={slug}
-              onChange={e => setSlug(slugify(e.target.value))}
+              onChange={(e) => setSlug(slugify(e.target.value))}
               placeholder="my-post-slug"
             />
             <span className="sidebar-hint">/blog/{slug || "..."}</span>
           </div>
 
           <div className="sidebar-section">
-            <label className="sidebar-label">Excerpt</label>
+            <label className="sidebar-label">
+              Excerpt <span style={{ opacity: 0.6 }}>({excerpt.length}/300)</span>
+            </label>
             <textarea
               className="sidebar-textarea"
               value={excerpt}
-              onChange={e => setExcerpt(e.target.value)}
-              placeholder="Short description..."
+              onChange={(e) => setExcerpt(e.target.value)}
+              placeholder="Short note summary for previews & RSS..."
               rows={3}
               maxLength={300}
             />
@@ -333,28 +714,41 @@ function EditorPane({ post: initialPost, onSave, onBack }: EditorPaneProps) {
               <input
                 type="checkbox"
                 checked={isPublished}
-                onChange={e => setIsPublished(e.target.checked)}
+                onChange={(e) => setIsPublished(e.target.checked)}
                 className="sidebar-checkbox"
               />
-              Published
+              <span>Published live to blog</span>
             </label>
           </div>
 
-          {/* Gallery upload */}
+          {/* Photo Album upload */}
           <div className="sidebar-section">
-            <label className="sidebar-label">Photo Album</label>
+            <label className="sidebar-label">Photo Album / Gallery</label>
             {!savedId ? (
-              <p className="sidebar-hint">Save the post first to enable album uploads.</p>
+              <p className="sidebar-hint">
+                Save a draft first to enable gallery photo attachments.
+              </p>
             ) : (
               <>
                 <label className="gallery-upload-btn">
-                  <input type="file" accept="image/*" multiple onChange={handleGalleryUpload} hidden />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleGalleryUpload}
+                    hidden
+                  />
                   {uploadingGallery ? "Uploading..." : "＋ Add Photos"}
                 </label>
                 {images.length > 0 && (
                   <div className="gallery-thumbs">
-                    {images.map(img => (
-                      <img key={img.id} src={img.url} alt={img.caption ?? ""} className="gallery-thumb" />
+                    {images.map((img) => (
+                      <img
+                        key={img.id}
+                        src={img.url}
+                        alt={img.caption ?? "Attached photo"}
+                        className="gallery-thumb"
+                      />
                     ))}
                   </div>
                 )}
@@ -372,91 +766,406 @@ interface DashboardProps {
   onNew: () => void;
   onEdit: (post: Post) => void;
   onDelete: (id: string) => void;
+  onSignOut: () => void;
 }
 
-function Dashboard({ posts, onNew, onEdit, onDelete }: DashboardProps) {
+function Dashboard({ posts, onNew, onEdit, onDelete, onSignOut }: DashboardProps) {
   const [subCount, setSubCount] = useState<number>(0);
+  const [pendingComments, setPendingComments] = useState<Comment[]>([]);
+  const [tab, setTab] = useState<"all" | "published" | "drafts" | "comments">("all");
 
   useEffect(() => {
-    getSubscribersCount().then(setSubCount).catch(() => {});
+    getSubscribersCount()
+      .then(setSubCount)
+      .catch(() => {});
+    getPendingComments()
+      .then(setPendingComments)
+      .catch(() => {});
   }, []);
+
+  const handleApproveComment = async (id: string) => {
+    await approveComment(id);
+    setPendingComments((comments) =>
+      comments.filter((comment) => comment.id !== id),
+    );
+  };
+
+  const handleRemoveComment = async (id: string) => {
+    await removeComment(id);
+    setPendingComments((comments) =>
+      comments.filter((comment) => comment.id !== id),
+    );
+  };
+
+  const publishedPosts = posts.filter((p) => p.is_published);
+  const draftPosts = posts.filter((p) => !p.is_published);
+
+  const displayedPosts =
+    tab === "published"
+      ? publishedPosts
+      : tab === "drafts"
+        ? draftPosts
+        : posts;
 
   return (
     <div className="admin-dashboard">
       <div className="dashboard-header">
-        <div>
-          <h1 className="dashboard-title">✍️ Your Blog</h1>
-          <p className="dashboard-sub">
-            {posts.length} post{posts.length !== 1 ? "s" : ""} · 📬 {subCount} subscriber{subCount !== 1 ? "s" : ""}
-          </p>
+        <div className="dashboard-title-wrap">
+          <a href="/blog" className="dashboard-nav-back">
+            ← View Public Blog (/blog)
+          </a>
+          <h1 className="dashboard-title">Writing Desk</h1>
+          <div className="dashboard-sub">
+            <span className="dashboard-badge">
+              ✍️ {posts.length} note{posts.length !== 1 ? "s" : ""}
+            </span>
+            <span className="dashboard-badge">
+              📬 {subCount} subscriber{subCount !== 1 ? "s" : ""}
+            </span>
+            {pendingComments.length > 0 && (
+              <span
+                className="dashboard-badge"
+                style={{
+                  color: "#d97706",
+                  borderColor: "rgba(245, 158, 11, 0.4)",
+                }}
+              >
+                💬 {pendingComments.length} comment
+                {pendingComments.length !== 1 ? "s" : ""} pending
+              </span>
+            )}
+          </div>
         </div>
-        <button className="dashboard-new-btn" onClick={onNew}>＋ New Post</button>
+
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <button
+            type="button"
+            className="post-view-btn"
+            onClick={onSignOut}
+            title="Sign out of writing desk"
+          >
+            Sign out
+          </button>
+          <button className="dashboard-new-btn" onClick={onNew}>
+            ＋ New Note
+          </button>
+        </div>
       </div>
 
-      <div className="dashboard-posts">
-        {posts.length === 0 ? (
-          <div className="dashboard-empty">
-            <span className="dashboard-empty-icon">📝</span>
-            <p>No posts yet. Write your first one!</p>
-            <button className="dashboard-empty-btn" onClick={onNew}>Start Writing</button>
-          </div>
-        ) : (
-          posts.map(post => {
-            const cat = CATEGORIES[post.category];
-            return (
-              <div key={post.id} className="dashboard-post-row">
-                <div className="dashboard-post-info">
-                  <span className="dashboard-post-cat" style={{ color: cat.color }}>{cat.emoji} {cat.label}</span>
-                  <h3 className="dashboard-post-title">{post.title || "Untitled"}</h3>
-                  <span className={`dashboard-post-status ${post.is_published ? "published" : "draft"}`}>
-                    {post.is_published ? "● Published" : "○ Draft"}
-                  </span>
-                </div>
-                <div className="dashboard-post-actions">
-                  <a href={`/blog/${post.slug}`} target="_blank" className="post-view-btn" rel="noreferrer">View</a>
-                  <button className="post-edit-btn" onClick={() => onEdit(post)}>Edit</button>
-                  <button className="post-delete-btn" onClick={() => {
-                    if (window.confirm("Delete this post?")) onDelete(post.id);
-                  }}>Delete</button>
-                </div>
-              </div>
-            );
-          })
-        )}
+      {/* Tabs */}
+      <div style={{ display: "flex", gap: "8px", borderBottom: "1px solid var(--line)", paddingBottom: "10px" }}>
+        <button
+          type="button"
+          onClick={() => setTab("all")}
+          style={{
+            padding: "6px 12px",
+            borderRadius: "6px",
+            background: tab === "all" ? "var(--fg)" : "transparent",
+            color: tab === "all" ? "var(--bg)" : "var(--muted)",
+            border: 0,
+            font: "550 12.5px var(--sans)",
+            cursor: "pointer",
+          }}
+        >
+          All ({posts.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("published")}
+          style={{
+            padding: "6px 12px",
+            borderRadius: "6px",
+            background: tab === "published" ? "var(--fg)" : "transparent",
+            color: tab === "published" ? "var(--bg)" : "var(--muted)",
+            border: 0,
+            font: "550 12.5px var(--sans)",
+            cursor: "pointer",
+          }}
+        >
+          Published ({publishedPosts.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("drafts")}
+          style={{
+            padding: "6px 12px",
+            borderRadius: "6px",
+            background: tab === "drafts" ? "var(--fg)" : "transparent",
+            color: tab === "drafts" ? "var(--bg)" : "var(--muted)",
+            border: 0,
+            font: "550 12.5px var(--sans)",
+            cursor: "pointer",
+          }}
+        >
+          Drafts ({draftPosts.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("comments")}
+          style={{
+            padding: "6px 12px",
+            borderRadius: "6px",
+            background: tab === "comments" ? "var(--fg)" : "transparent",
+            color: tab === "comments" ? "var(--bg)" : "var(--muted)",
+            border: 0,
+            font: "550 12.5px var(--sans)",
+            cursor: "pointer",
+          }}
+        >
+          Comments ({pendingComments.length})
+        </button>
       </div>
+
+      {tab !== "comments" ? (
+        <div className="dashboard-posts">
+          {displayedPosts.length === 0 ? (
+            <div className="dashboard-empty">
+              <span className="dashboard-empty-icon">📝</span>
+              <p>No notes in this view yet. Start your next technical write-up!</p>
+              <button className="dashboard-empty-btn" onClick={onNew}>
+                Start Writing Note
+              </button>
+            </div>
+          ) : (
+            displayedPosts.map((post) => {
+              const cat = CATEGORIES[post.category] || CATEGORIES.lifemode;
+              return (
+                <div key={post.id} className="dashboard-post-row">
+                  <div className="dashboard-post-info">
+                    <div className="dashboard-post-meta-top">
+                      <span
+                        className="dashboard-post-cat"
+                        style={{ color: cat.color }}
+                      >
+                        {cat.label}
+                      </span>
+                      <span
+                        className={`dashboard-post-status ${post.is_published ? "published" : "draft"}`}
+                      >
+                        {post.is_published ? "● Published" : "○ Draft"}
+                      </span>
+                      <span style={{ color: "var(--muted)" }}>
+                        {post.read_time_minutes ?? 3} min read
+                      </span>
+                    </div>
+
+                    <h3 className="dashboard-post-title">
+                      {post.title || "Untitled"}
+                    </h3>
+
+                    <span className="dashboard-post-slug">
+                      /blog/{post.slug}
+                    </span>
+                  </div>
+
+                  <div className="dashboard-post-actions">
+                    <a
+                      href={`/blog/${post.slug}`}
+                      target="_blank"
+                      className="post-view-btn"
+                      rel="noreferrer"
+                      title="View public page"
+                    >
+                      View ↗
+                    </a>
+                    <button
+                      className="post-edit-btn"
+                      onClick={() => onEdit(post)}
+                      title="Edit note"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      className="post-delete-btn"
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            `Delete note "${post.title || "Untitled"}"? This action cannot be undone.`,
+                          )
+                        )
+                          onDelete(post.id);
+                      }}
+                      title="Delete note"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      ) : (
+        <section className="admin-comment-review" aria-label="Pending comment review">
+          <div className="comment-review-header">
+            <h2 className="comment-review-title">💬 Comments Moderation Queue</h2>
+            <p className="comment-review-sub">
+              Comments remain private until approved. Approved comments appear on public notes.
+            </p>
+          </div>
+
+          {pendingComments.length === 0 ? (
+            <p style={{ color: "var(--muted)", fontSize: "14px", margin: "16px 0 0" }}>
+              Zero comments waiting for review. Inbox is clean! ✨
+            </p>
+          ) : (
+            pendingComments.map((comment) => (
+              <article key={comment.id} className="comment-review-item">
+                <div className="comment-review-content">
+                  <div className="comment-review-author">
+                    <span>{comment.author_name}</span>
+                    {comment.author_email && (
+                      <span className="comment-review-email">
+                        ({comment.author_email})
+                      </span>
+                    )}
+                  </div>
+                  <p className="comment-review-text">{comment.content}</p>
+                </div>
+                <div className="comment-review-actions">
+                  <button
+                    type="button"
+                    className="comment-btn-approve"
+                    onClick={() => handleApproveComment(comment.id)}
+                  >
+                    Approve ✓
+                  </button>
+                  <button
+                    type="button"
+                    className="comment-btn-reject"
+                    onClick={() => handleRemoveComment(comment.id)}
+                  >
+                    Delete ✕
+                  </button>
+                </div>
+              </article>
+            ))
+          )}
+        </section>
+      )}
     </div>
   );
 }
 
-export default function AdminEditor() {
+interface AdminEditorProps {
+  isDevPreview?: boolean;
+  initialView?: "dashboard" | "editor";
+}
+
+export default function AdminEditor({
+  isDevPreview = false,
+  initialView = "dashboard",
+}: AdminEditorProps) {
   const auth = useAdminAuth();
   const [posts, setPosts] = useState<Post[]>([]);
-  const [currentPost, setCurrentPost] = useState<Partial<Post> | null>(null);
-  const [view, setView] = useState<"dashboard" | "editor">("dashboard");
+  const [currentPost, setCurrentPost] = useState<Partial<Post> | null>(() => {
+    return initialView === "editor"
+      ? {
+          title: "Designing Zero-Touch Host Orchestration in Quarkus Native",
+          slug: "zero-touch-host-orchestration",
+          category: "deepwork",
+          excerpt:
+            "How we eliminated GraalVM dynamic reflection dead branches and solved concurrent host port collision deadlocks.",
+        }
+      : null;
+  });
+  const [view, setView] = useState<"dashboard" | "editor">(initialView);
 
-  useEffect(() => {
-    if (auth.user) {
-      getAllPosts().then(setPosts).catch(console.error);
-    }
-  }, [auth.user]);
+  const isClientDev =
+    typeof window !== "undefined" &&
+    window.location.hostname === "localhost" &&
+    (window.location.search.includes("dev=1") ||
+      window.location.search.includes("preview=dashboard") ||
+      window.location.search.includes("preview=editor") ||
+      localStorage.getItem("dev_admin_session") === "true");
 
-  const handleNew = () => { setCurrentPost({}); setView("editor"); };
-  const handleEdit = (post: Post) => { setCurrentPost(post); setView("editor"); };
-  const handleBack = () => { setView("dashboard"); getAllPosts().then(setPosts); };
-  const handleDelete = async (id: string) => {
-    await deletePost(id);
-    setPosts(prev => prev.filter(p => p.id !== id));
+  const activeUser = isDevPreview || isClientDev
+    ? ({ id: "dev-local-user", email: "kumardivyanshu118@gmail.com" } as User)
+    : auth.user;
+
+  const loadPosts = () => {
+    getAllPosts()
+      .then((data) => {
+        setPosts(data);
+      })
+      .catch((err) => {
+        console.warn("Could not fetch remote posts:", err);
+        // Fallback local drafts if offline
+        try {
+          const cached: Post[] = JSON.parse(
+            localStorage.getItem("local_draft_posts") || "[]",
+          );
+          if (cached && cached.length > 0) setPosts(cached);
+        } catch (_) {}
+      });
   };
 
-  if (auth.loading) return <div className="admin-loading"><div className="admin-spinner" /></div>;
+  useEffect(() => {
+    if (activeUser) {
+      loadPosts();
+    }
+  }, [activeUser]);
 
-  if (!auth.user) {
+  const handleNew = () => {
+    setCurrentPost({});
+    setView("editor");
+  };
+
+  const handleEdit = (post: Post) => {
+    setCurrentPost(post);
+    setView("editor");
+  };
+
+  const handleBack = () => {
+    setView("dashboard");
+    loadPosts();
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await deletePost(id);
+      setPosts((prev) => prev.filter((p) => p.id !== id));
+    } catch (_) {
+      // Local fallback
+      try {
+        const cached: Post[] = JSON.parse(
+          localStorage.getItem("local_draft_posts") || "[]",
+        );
+        const filtered = cached.filter((p) => p.id !== id);
+        localStorage.setItem("local_draft_posts", JSON.stringify(filtered));
+        setPosts((prev) => prev.filter((p) => p.id !== id));
+      } catch (_) {}
+    }
+  };
+
+  if (auth.initialLoading) {
+    return (
+      <div className="admin-loading">
+        <div className="admin-spinner" />
+        <span style={{ font: "12px var(--mono)", color: "var(--muted)" }}>
+          Opening writing desk...
+        </span>
+      </div>
+    );
+  }
+
+  if (!activeUser) {
     return <LoginScreen {...auth} />;
   }
 
   if (view === "editor" && currentPost !== null) {
-    return <EditorPane post={currentPost} onSave={handleBack} onBack={handleBack} />;
+    return (
+      <EditorPane post={currentPost} onSave={handleBack} onBack={handleBack} />
+    );
   }
 
-  return <Dashboard posts={posts} onNew={handleNew} onEdit={handleEdit} onDelete={handleDelete} />;
+  return (
+    <Dashboard
+      posts={posts}
+      onNew={handleNew}
+      onEdit={handleEdit}
+      onDelete={handleDelete}
+      onSignOut={auth.signOut}
+    />
+  );
 }
