@@ -1,13 +1,14 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import AdminEditor from "@/components/blog/AdminEditor";
+import "@/styles/admin.css";
 ---
 
 <BaseLayout
-  title="Admin | Divyanshu Kumar"
-  description="Admin portal"
+  title="Writing Desk (Admin) | Divyanshu Kumar"
+  description="Editorial studio and Notion-style writing desk for Divyanshu Kumar's systems engineering blog."
 >
-  <main id="main-content">
+  <main id="main-content" class="admin-wrapper">
     <AdminEditor client:load />
   </main>
 </BaseLayout>
