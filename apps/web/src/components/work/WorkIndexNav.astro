@@ -1,0 +1,251 @@
+---
+// WorkIndexNav.astro - Sticky Right Rail Navigation Index
+const indexLinks = [
+  { name: "Experience", href: "#experience", id: "experience" },
+  { name: "Projects", href: "#projects", id: "projects" },
+  { name: "Open Source", href: "#opensource", id: "opensource" },
+  { name: "Skills", href: "#skills", id: "skills" },
+  { name: "Highlights", href: "#highlights", id: "highlights" },
+];
+---
+
+<aside class="work-index-rail" aria-label="Page Section Index">
+  <nav class="work-index-nav">
+    <h3 class="index-title">INDEX</h3>
+
+    <ul class="index-list" role="list">
+      {indexLinks.map((link) => (
+        <li class="index-item" role="listitem">
+          <a
+            href={link.href}
+            class="index-link"
+            data-target={link.id}
+            aria-label={`Jump to ${link.name}`}
+          >
+            <span class="active-indicator-tick" aria-hidden="true"></span>
+            <span class="index-label">{link.name}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+</aside>
+
+<script>
+  function initWorkIndex() {
+    const sections = [
+      { id: "experience", targetId: "experience" },
+      { id: "projects", targetId: "projects" },
+      { id: "github", targetId: "opensource" },
+      { id: "opensource", targetId: "opensource" },
+      { id: "skills", targetId: "skills" },
+      { id: "highlights", targetId: "highlights" },
+    ];
+
+    const links = document.querySelectorAll<HTMLAnchorElement>(".index-link");
+    if (!links.length) return;
+
+    function setActive(targetId: string) {
+      links.forEach((link) => {
+        const linkTarget = link.getAttribute("data-target");
+        if (linkTarget === targetId) {
+          link.classList.add("active");
+          link.setAttribute("aria-current", "true");
+        } else {
+          link.classList.remove("active");
+          link.removeAttribute("aria-current");
+        }
+      });
+    }
+
+    // Default to experience if at top
+    setActive("experience");
+
+    // IntersectionObserver to detect currently active section
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const id = entry.target.id;
+            const match = sections.find((s) => s.id === id);
+            if (match) {
+              setActive(match.targetId);
+            }
+          }
+        });
+      },
+      { rootMargin: "-15% 0px -55% 0px", threshold: 0.1 }
+    );
+
+    sections.forEach(({ id }) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+
+    // Handle smooth in-page scrolling
+    links.forEach((link) => {
+      link.addEventListener("click", (e) => {
+        const href = link.getAttribute("href");
+        if (href && href.startsWith("#")) {
+          e.preventDefault();
+          const targetEl = document.querySelector(href);
+          if (targetEl) {
+            targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+            history.replaceState(null, "", href);
+            const targetId = link.getAttribute("data-target");
+            if (targetId) setActive(targetId);
+          }
+        }
+      });
+    });
+
+    // Boundary scroll checks for top and bottom of page
+    window.addEventListener(
+      "scroll",
+      () => {
+        const scrollY = window.scrollY;
+        const windowH = window.innerHeight;
+        const docH = document.documentElement.scrollHeight;
+
+        if (scrollY < 140) {
+          setActive("experience");
+        } else if (scrollY + windowH >= docH - 120) {
+          setActive("highlights");
+        }
+      },
+      { passive: true }
+    );
+  }
+
+  // Initialize on load and page transitions
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initWorkIndex);
+  } else {
+    initWorkIndex();
+  }
+  document.addEventListener("astro:page-load", initWorkIndex);
+</script>
+
+<style>
+  /* ═══ Fixed Right Rail Container ═══ */
+  .work-index-rail {
+    position: fixed;
+    top: 24vh;
+    left: calc(50% + 360px + 28px);
+    z-index: 40;
+    pointer-events: auto;
+    user-select: none;
+    animation: fadeInRail 0.4s var(--ease-out);
+  }
+
+  @keyframes fadeInRail {
+    from {
+      opacity: 0;
+      transform: translateX(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
+  /* Hidden on screens where rail would collide with viewport edges */
+  @media (max-width: 1140px) {
+    .work-index-rail {
+      display: none;
+    }
+  }
+
+  .work-index-nav {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  /* ═══ Section Header ═══ */
+  .index-title {
+    font: 700 11px/1 var(--mono);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--soft);
+    margin: 0 0 16px 8px;
+  }
+
+  /* ═══ Links List ═══ */
+  .index-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .index-item {
+    margin: 0;
+    padding: 0;
+    display: flex;
+  }
+
+  .index-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 12px 5px 8px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    color: var(--soft);
+    font: 500 13px/1.2 var(--sans);
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    transition: all 0.2s var(--ease-out);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .index-link:hover {
+    color: var(--fg);
+  }
+
+  /* ═══ Active Pill Border & Tick ═══ */
+  .index-link.active {
+    color: var(--fg);
+    font-weight: 600;
+    border-color: var(--line-2);
+    background: var(--card);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  }
+
+  :global(html.dark) .index-link.active {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.18);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  }
+
+  :global(html.warm) .index-link.active {
+    background: #fbf6ec;
+    border-color: #d8c7af;
+  }
+
+  /* Horizontal indicator tick inside active item */
+  .active-indicator-tick {
+    display: inline-block;
+    width: 0;
+    height: 1px;
+    background: var(--soft);
+    margin-right: 0;
+    opacity: 0;
+    transition: width 0.22s var(--ease-out), margin-right 0.22s var(--ease-out), opacity 0.2s;
+    flex-shrink: 0;
+  }
+
+  .index-link.active .active-indicator-tick {
+    width: 14px;
+    margin-right: 8px;
+    opacity: 0.85;
+    background: var(--fg);
+  }
+
+  .index-label {
+    letter-spacing: -0.01em;
+  }
+</style>

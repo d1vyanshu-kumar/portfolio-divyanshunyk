@@ -1,0 +1,185 @@
+---
+import SkillsGrid from "./SkillsGrid";
+---
+
+<section class="skills-section" id="skills" aria-label="Skills and Technologies">
+  <div class="top-dashed-line" aria-hidden="true"></div>
+  <div class="corner-dot top-left" aria-hidden="true"></div>
+  <div class="corner-dot top-right" aria-hidden="true"></div>
+
+  <div class="skills-heading-box">
+    <div class="skills-head-left">
+      <h2 class="skills-main-heading">Skills &amp; Technologies</h2>
+      <span class="skills-badge">Engineering Tools</span>
+    </div>
+    <div class="bottom-dashed-line" aria-hidden="true"></div>
+    <div class="corner-dot bottom-left" aria-hidden="true"></div>
+    <div class="corner-dot bottom-right" aria-hidden="true"></div>
+  </div>
+
+  <div class="skills-card">
+    <SkillsGrid />
+  </div>
+</section>
+
+<style>
+  .skills-section {
+    padding: 24px 0 20px;
+    position: relative;
+  }
+
+  .top-dashed-line {
+    position: absolute;
+    top: 0;
+    left: calc(var(--pad) - 8px);
+    right: calc(var(--pad) - 8px);
+    height: 1px;
+    background: var(--line-2);
+    mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+    -webkit-mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+  }
+
+  .corner-dot {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    background: var(--fg);
+    opacity: 0.45;
+    z-index: 10;
+  }
+
+  .corner-dot.top-left {
+    top: 0;
+    left: calc(var(--pad) - 8px);
+    transform: translate(-50%, -50%);
+  }
+
+  .corner-dot.top-right {
+    top: 0;
+    right: calc(var(--pad) - 8px);
+    transform: translate(50%, -50%);
+  }
+
+  .skills-heading-box {
+    position: relative;
+    padding: 6px var(--pad) 14px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .skills-head-left {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .skills-main-heading {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--fg);
+    margin: 0;
+  }
+
+  .skills-badge {
+    font: 500 11px/1 var(--mono);
+    color: var(--soft);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .bottom-dashed-line {
+    position: absolute;
+    bottom: 0;
+    left: calc(var(--pad) - 8px);
+    right: calc(var(--pad) - 8px);
+    height: 1px;
+    background: var(--line-2);
+    mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+    -webkit-mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+  }
+
+  .corner-dot.bottom-left {
+    bottom: 0;
+    left: calc(var(--pad) - 8px);
+    transform: translate(-50%, 50%);
+  }
+
+  .corner-dot.bottom-right {
+    bottom: 0;
+    right: calc(var(--pad) - 8px);
+    transform: translate(50%, 50%);
+  }
+
+  .skills-card {
+    margin: 0 var(--pad);
+  }
+</style>
+
+<style is:global>
+  .skills-grid-wrapper {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .skill-pill-item {
+    flex-grow: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: var(--card);
+    border: 1px solid var(--line-2);
+    border-radius: 6px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    cursor: default;
+    user-select: none;
+    min-width: fit-content;
+  }
+
+  .skill-pill-item:hover {
+    background: var(--hover);
+    border-color: var(--fg);
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.06);
+  }
+
+  .skill-brand-icon {
+    width: 14px;
+    height: 14px;
+    color: var(--soft);
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.18s ease, transform 0.18s ease;
+  }
+
+  .skill-pill-item:hover .skill-brand-icon {
+    color: var(--fg);
+    transform: scale(1.12);
+  }
+
+  .skill-label-text {
+    font: 500 12.5px/1.2 var(--mono);
+    color: var(--fg);
+    letter-spacing: -0.01em;
+  }
+
+  @media (max-width: 640px) {
+    .skill-pill-item {
+      padding: 7px 11px;
+    }
+    .skill-label-text {
+      font-size: 11.5px;
+    }
+  }
+</style>
