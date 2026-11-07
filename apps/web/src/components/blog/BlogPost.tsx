@@ -55,18 +55,41 @@ function ImageAlbum({ images }: { images: PostImage[] }) {
       <h3 className="post-album-title">📸 Gallery</h3>
       <div className={`album-grid album-grid-${Math.min(images.length, 3)}`}>
         {images.map((img) => (
-          <button key={img.id} className="album-item" onClick={() => setLightbox(img)}>
-            <img src={img.url} alt={img.caption ?? "Gallery image"} loading="lazy" />
-            {img.caption && <span className="album-caption">{img.caption}</span>}
+          <button
+            key={img.id}
+            className="album-item"
+            onClick={() => setLightbox(img)}
+          >
+            <img
+              src={img.url}
+              alt={img.caption ?? "Gallery image"}
+              loading="lazy"
+            />
+            {img.caption && (
+              <span className="album-caption">{img.caption}</span>
+            )}
           </button>
         ))}
       </div>
       {lightbox && (
-        <div className="lightbox" onClick={() => setLightbox(null)} role="dialog" aria-modal="true">
+        <div
+          className="lightbox"
+          onClick={() => setLightbox(null)}
+          role="dialog"
+          aria-modal="true"
+        >
           <div className="lightbox-inner" onClick={(e) => e.stopPropagation()}>
-            <button className="lightbox-close" onClick={() => setLightbox(null)} aria-label="Close">✕</button>
+            <button
+              className="lightbox-close"
+              onClick={() => setLightbox(null)}
+              aria-label="Close"
+            >
+              ✕
+            </button>
             <img src={lightbox.url} alt={lightbox.caption ?? ""} />
-            {lightbox.caption && <p className="lightbox-caption">{lightbox.caption}</p>}
+            {lightbox.caption && (
+              <p className="lightbox-caption">{lightbox.caption}</p>
+            )}
           </div>
         </div>
       )}
@@ -83,30 +106,27 @@ function LikeButton({ postId }: { postId: string }) {
   useEffect(() => {
     getFingerprint().then(async (fingerprint) => {
       setFp(fingerprint);
-      const [c, l] = await Promise.all([getLikeCount(postId), hasLiked(postId, fingerprint)]);
+      const [c, l] = await Promise.all([
+        getLikeCount(postId),
+        hasLiked(postId, fingerprint),
+      ]);
       setCount(c);
       setLiked(l);
     });
 
-    const channel = supabase
-      .channel(`likes-${postId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "likes", filter: `post_id=eq.${postId}` }, async () => {
-        const c = await getLikeCount(postId);
-        setCount(c);
-      })
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
+    return undefined;
   }, [postId]);
 
   const handleLike = async () => {
     if (!fp) return;
     setAnimating(true);
-    const wasLiked = liked;
-    setLiked(!wasLiked);
-    setCount((c) => (wasLiked ? c - 1 : c + 1));
-    await toggleLike(postId, fp, wasLiked);
-    setTimeout(() => setAnimating(false), 600);
+    try {
+      const nextLiked = await toggleLike(postId, fp);
+      setLiked(nextLiked);
+      setCount((current) => Math.max(0, current + (nextLiked ? 1 : -1)));
+    } finally {
+      setTimeout(() => setAnimating(false), 300);
+    }
   };
 
   return (
@@ -115,9 +135,11 @@ function LikeButton({ postId }: { postId: string }) {
       onClick={handleLike}
       aria-label={liked ? "Unlike this post" : "Like this post"}
     >
-      <span className="like-heart">{liked ? "❤️" : "🤍"}</span>
+      <span className="like-heart" aria-hidden="true">
+        {liked ? "♥" : "♡"}
+      </span>
       <span className="like-count">{count}</span>
-      <span className="like-label">{liked ? "Liked" : "Like this"}</span>
+      <span className="like-label">{liked ? "Liked" : "Like"}</span>
     </button>
   );
 }
@@ -134,15 +156,29 @@ function CommentSection({ postId }: { postId: string }) {
     getComments(postId).then(setComments);
     const channel = supabase
       .channel(`comments-${postId}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "comments", filter: `post_id=eq.${postId}` }, (payload) => {
-        const c = payload.new as Comment;
-        if (c.is_approved) {
-          setComments((prev) => [...prev, c]);
-          setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
-        }
-      })
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "comments",
+          filter: `post_id=eq.${postId}`,
+        },
+        (payload) => {
+          const c = payload.new as Comment;
+          if (c.is_approved) {
+            setComments((prev) => [...prev, c]);
+            setTimeout(
+              () => bottomRef.current?.scrollIntoView({ behavior: "smooth" }),
+              100,
+            );
+          }
+        },
+      )
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [postId]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -160,12 +196,16 @@ function CommentSection({ postId }: { postId: string }) {
   return (
     <section className="comment-section">
       <h3 className="comment-section-title">
-        💬 {comments.length > 0 ? `${comments.length} Comment${comments.length !== 1 ? "s" : ""}` : "Be the first"}
+        {comments.length > 0
+          ? `${comments.length} Comment${comments.length !== 1 ? "s" : ""}`
+          : "Discussion"}
       </h3>
       <div className="comments-list">
         {comments.map((c) => (
           <div key={c.id} className="comment-item">
-            <div className="comment-avatar">{c.author_name[0].toUpperCase()}</div>
+            <div className="comment-avatar">
+              {c.author_name[0].toUpperCase()}
+            </div>
             <div className="comment-bubble">
               <div className="comment-meta">
                 <strong className="comment-author">{c.author_name}</strong>
@@ -178,10 +218,34 @@ function CommentSection({ postId }: { postId: string }) {
         <div ref={bottomRef} />
       </div>
       <form className="comment-form" onSubmit={handleSubmit}>
-        <input className="comment-input" type="text" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} />
-        <textarea className="comment-textarea" placeholder="Write your thoughts..." value={text} onChange={(e) => setText(e.target.value)} required maxLength={1000} rows={3} />
-        <button type="submit" className="comment-submit" disabled={submitting || !name.trim() || !text.trim()}>
-          {submitting ? "Sending..." : submitted ? "✓ Posted!" : "Post Comment"}
+        <input
+          className="comment-input"
+          type="text"
+          placeholder="Your name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          required
+          maxLength={80}
+        />
+        <textarea
+          className="comment-textarea"
+          placeholder="Add a thoughtful comment..."
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          required
+          maxLength={1000}
+          rows={3}
+        />
+        <button
+          type="submit"
+          className="comment-submit"
+          disabled={submitting || !name.trim() || !text.trim()}
+        >
+          {submitting
+            ? "Sending..."
+            : submitted
+              ? "Sent for review"
+              : "Submit comment"}
         </button>
       </form>
     </section>
@@ -197,7 +261,7 @@ export default function BlogPost({ slug }: { slug: string }) {
     if (!slug) return;
     getPostBySlug(slug).then((p) => {
       setPost(p);
-      if (p) getPostImages(p.id).then(setImages);
+      if (p) getPostImages(p.id).then(setImages).catch(() => {});
       setLoading(false);
     });
   }, [slug]);
@@ -223,7 +287,9 @@ export default function BlogPost({ slug }: { slug: string }) {
         <span className="post-not-found-emoji">🌌</span>
         <h1>Post not found</h1>
         <p>This post may have been removed or the URL is wrong.</p>
-        <a href="/blog" className="post-back-link">← Back to Blog</a>
+        <a href="/blog" className="post-back-link">
+          ← Back to Blog
+        </a>
       </div>
     );
   }
@@ -232,10 +298,20 @@ export default function BlogPost({ slug }: { slug: string }) {
 
   const contentHTML = (() => {
     try {
+      if (typeof post.content === "string") return post.content;
+      if (post.content && typeof (post.content as any).html === "string") {
+        return (post.content as any).html;
+      }
+      if (typeof window === "undefined") {
+        return (post.content as any)?.html || "";
+      }
       if (!post.content || Object.keys(post.content).length === 0) return "";
-      return generateHTML(post.content as Parameters<typeof generateHTML>[0], TIPTAP_EXTENSIONS);
+      return generateHTML(
+        post.content as Parameters<typeof generateHTML>[0],
+        TIPTAP_EXTENSIONS,
+      );
     } catch {
-      return "<p>Could not render content.</p>";
+      return (post.content as any)?.html || "<p>Could not render content.</p>";
     }
   })();
 
@@ -249,26 +325,42 @@ export default function BlogPost({ slug }: { slug: string }) {
       )}
       <div className="post-full-body">
         <div className="post-full-meta">
-          <span className="post-full-category" style={{ color: cat.color, borderColor: `${cat.color}40` }}>
+          <span
+            className="post-full-category"
+            style={{ color: cat.color, borderColor: `${cat.color}40` }}
+          >
             {cat.emoji} {cat.label}
           </span>
-          <span className="post-full-read">{post.read_time_minutes} min read</span>
+          <span className="post-full-read">
+            {post.read_time_minutes} min read
+          </span>
           {post.published_at && (
             <time className="post-full-date" dateTime={post.published_at}>
-              {new Date(post.published_at).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
+              {new Date(post.published_at).toLocaleDateString("en-US", {
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+              })}
             </time>
           )}
         </div>
         <h1 className="post-full-title">{post.title}</h1>
         {post.excerpt && <p className="post-full-excerpt">{post.excerpt}</p>}
-        {contentHTML && <div className="post-full-content tiptap-content" dangerouslySetInnerHTML={{ __html: contentHTML }} />}
+        {contentHTML && (
+          <div
+            className="post-full-content tiptap-content"
+            dangerouslySetInnerHTML={{ __html: contentHTML }}
+          />
+        )}
         <ImageAlbum images={images} />
         <div className="post-full-actions">
           <LikeButton postId={post.id} />
-          <a href="/blog" className="post-back-link">← Back to Blog</a>
+          <a href="/blog" className="post-back-link">
+            ← Back to Blog
+          </a>
         </div>
-        <SubscribeBox variant="compact" />
         <CommentSection postId={post.id} />
+        <SubscribeBox variant="compact" />
       </div>
     </article>
   );
