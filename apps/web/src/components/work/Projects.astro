@@ -1,0 +1,869 @@
+---
+import { projectsData } from "@/data/projects";
+
+// SVG icon path helper
+const techIcons: Record<string, string> = {
+  java: `<path d="M7 14c-1.5 0-3-.5-3-1.5S5.5 11 7 11s3 .5 3 1.5S8.5 14 7 14zm0-2c-.8 0-1.5.2-1.5.5s.7.5 1.5.5 1.5-.2 1.5-.5-.7-.5-1.5-.5z"/><path d="M5 7c.5 1 1.5 1.5 2.5 1.5s2-.5 2.5-1.5c-1-.5-2-.5-2.5-.5s-1.5 0-2.5.5z"/><path d="M2.5 13.5c0 1.9 2 3.5 4.5 3.5s4.5-1.6 4.5-3.5c0-.4-.1-.8-.3-1.1-.6.7-1.7 1.1-2.9 1.1-1.3 0-2.5-.5-3-1.2-.5.3-.8.7-.8 1.2z"/>`,
+  quarkus: `<path d="M8 1.5A6.5 6.5 0 1 0 14.5 8 6.51 6.51 0 0 0 8 1.5zm0 11.5A5 5 0 1 1 13 8a5 5 0 0 1-5 5zm.2-8.3h-1.4v2.7l1.9 1.1.7-1.2-1.2-.7z"/>`,
+  postgres: `<path d="M8 2a5 5 0 0 0-4.8 3.5c-.8.3-1.7.9-1.7 1.8 0 1.2 1.4 1.7 2.5 1.7.1.6.4 1.2.8 1.6-.5.7-1.3 1.2-1.3 1.9 0 .8 1.3 1.5 2.5 1.5 1.8 0 3-1 3.5-2.5.5 1.5 1.7 2.5 3.5 2.5 1.2 0 2.5-.7 2.5-1.5 0-.7-.8-1.2-1.3-1.9.4-.4.7-1 .8-1.6 1.1 0 2.5-.5 2.5-1.7 0-.9-.9-1.5-1.7-1.8A5 5 0 0 0 8 2zm0 1.5c1.9 0 3.5 1.6 3.5 3.5 0 .6-.2 1.2-.5 1.7-.5-.4-1.2-.7-2-.7-.5 0-1 .1-1.5.3-.3-.4-.5-.9-.5-1.3 0-1.9 1.6-3.5 1 0z"/>`,
+  docker: `<path d="M1.5 7.5h1.7v1.7H1.5zm2.3 0h1.7v1.7H3.8zm2.3 0h1.7v1.7H6.1zm2.3 0h1.7v1.7H8.4zm2.3 0h1.7v1.7h-1.7zm-4.6-2.3h1.7v1.7H6.1zm2.3 0h1.7v1.7H8.4zm2.3 0h1.7v1.7h-1.7zm0-2.3h1.7v1.7h-1.7z"/><path d="M14.8 7.3c-.3-.2-1-.3-1.6 0-.2-.6-.7-1.1-1.3-1.3-.2-.1-.5-.1-.7-.1-.2 1.1.3 2.2 1.1 2.9-.6.4-1.4.5-2.3.5H1c-.6 0-1 .4-1 1 0 2.5 1.8 4.7 4.5 4.7 3.5 0 6.6-2.1 7.7-5.3.9 0 1.9-.3 2.4-1.2.3-.3.4-.8.2-1.2z"/>`,
+  ansible: `<circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M5.5 12.5l2.2-6.5h.7l2.1 6.5H9.3L8.9 11H7.1l-.4 1.5H5.5zm1.9-2.7h1.2L8 7.4 7.4 9.8z"/>`,
+  linux: `<path d="M8 1.5c-1.8 0-3 1.2-3 3 0 .7.2 1.5.5 2.1C4.6 7.2 3.5 8.7 3.5 10.5c0 2.2 1.8 4 4.5 4s4.5-1.8 4.5-4c0-1.8-1.1-3.3-2-3.9.3-.6.5-1.4.5-2.1 0-1.8-1.2-3-3-3zm-.8 3.5c.3 0 .5.3.5.6s-.2.6-.5.6-.5-.3-.5-.6.2-.6.5-.6zm1.6 0c.3 0 .5.3.5.6s-.2.6-.5.6-.5-.3-.5-.6.2-.6.5-.6z"/>`,
+  blockly: `<path d="M3 3h4v1.5a1.5 1.5 0 0 0 3 0V3h3a1 1 0 0 1 1 1v3h-1.5a1.5 1.5 0 0 0 0 3H14v3a1 1 0 0 1-1 1h-3v-1.5a1.5 1.5 0 0 0-3 0V14H3a1 1 0 0 1-1-1v-3h1.5a1.5 1.5 0 0 0 0-3H2V4a1 1 0 0 1 1-1z"/>`,
+  javascript: `<rect x="2" y="2" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M6 8v3.5a1.5 1.5 0 0 1-3 0v-.5h1.2v.5a.3.3 0 0 0 .6 0V8H6zm4.5 0h-2v4.8h1.2V11h.8c1 0 1.6-.6 1.6-1.5s-.6-1.5-1.6-1.5zm-.2 2h-.6V9h.6c.4 0 .6.2.6.5s-.2.5-.6.5z"/>`,
+  html5: `<path d="M2.5 1.5l1.1 12.3 4.4 1.2 4.4-1.2 1.1-12.3H2.5zm8.5 3.3H5.3l.2 2.2h5.3l-.4 4.5-2.9.8-2.9-.8-.2-2h1.6l.1 1 1.4.4 1.4-.4.2-2H4.8L4.2 3.6h7.1l-.3 1.2z"/>`,
+  css3: `<path d="M2.5 1.5l1.1 12.3 4.4 1.2 4.4-1.2 1.1-12.3H2.5zm8.3 4.4H5.3l.2 2h5.1l-.4 4.8-2.9.8-2.9-.8-.2-2.2h1.6l.1 1.2 1.4.4 1.4-.4.2-2.6H4.7L4.1 3.7h7l-.3 2.2z"/>`,
+  git: `<circle cx="4" cy="4" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="8" cy="12" r="2"/><path d="M4 6v4a2 2 0 0 0 2 2h2m0 0a2 2 0 0 0 2-2V6" fill="none" stroke="currentColor" stroke-width="1.3"/>`,
+  spring: `<path d="M13.5 3c-4.5 0-8 3.5-8 8 0 1.2.3 2.3.8 3.3l-2.8 1.2 1.2-2.8C4.3 12.2 4 11.1 4 10c0-5 4-9 9.5-9v2zm-2.5 5c-2.2 0-4 1.8-4 4 0 1.5.8 2.8 2 3.5l-.5 1.5 1.5-.5c.7 1.2 2 2 3.5 2 2.8 0 5-2.2 5-5 0-3-2.5-5.5-7.5-5.5z"/>`,
+  kafka: `<circle cx="8" cy="8" r="2.5"/><circle cx="3" cy="4" r="1.5"/><circle cx="3" cy="12" r="1.5"/><circle cx="13" cy="4" r="1.5"/><circle cx="13" cy="12" r="1.5"/><path d="M4.3 4.8L6.2 7M4.3 11.2L6.2 9M11.7 4.8L9.8 7M11.7 11.2L9.8 9" stroke="currentColor" stroke-width="1.2"/>`,
+  keycloak: `<path d="M8 2.5l5 2.2v4.3c0 3.2-2.1 6.1-5 6.9-2.9-.8-5-3.7-5-6.9V4.7L8 2.5zm0 3a1.8 1.8 0 0 0-1 3.3v2.7h2V8.8A1.8 1.8 0 0 0 8 5.5z"/>`,
+  kubernetes: `<circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 2v3m0 6v3M2 8h3m6 0h3M3.8 3.8l2.1 2.1m4.2 4.2l2.1 2.1m-8.4 0l2.1-2.1m4.2-4.2l2.1-2.1" stroke="currentColor" stroke-width="1.2"/>`,
+  go: `<path d="M2 7.5c0-1.7 1.3-3 3-3s3 1.3 3 3c0 .3 0 .5-.1.8H5.5v1.4h3.7c-.4 1.4-1.6 2.3-3.2 2.3-2 0-3.5-1.5-3.5-3.5zm7 0c0-1.9 1.5-3.5 3.5-3.5s3.5 1.6 3.5 3.5-1.5 3.5-3.5 3.5S9 9.4 9 7.5zm5.4 0c0-1.1-.8-2-1.9-2s-1.9.9-1.9 2 .8 2 1.9 2 1.9-.9 1.9-2z"/>`,
+  sqlite: `<path d="M3 4c0-1.1 2.2-2 5-2s5 .9 5 2-2.2 2-5 2-5-.9-5-2zm0 4c0 1.1 2.2 2 5 2s5-.9 5-2m-10 4c0 1.1 2.2 2 5 2s5-.9 5-2" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M3 4v8c0 1.1 2.2 2 5 2s5-.9 5-2V4" fill="none" stroke="currentColor" stroke-width="1.2"/>`,
+  redis: `<path d="M8 2.5l5.5 2.5-5.5 2.5L2.5 5 8 2.5zm-5.5 5L8 10l5.5-2.5v2L8 12 2.5 9.5v-2zm0 3.5L8 13.5l5.5-2.5v2L8 15.5 2.5 13v-2z"/>`,
+};
+---
+
+<section class="projects-section" id="projects" aria-label="Featured Projects">
+  <!-- Top Full-Width Dashed Border Line -->
+  <div class="proj-top-dashed" aria-hidden="true"></div>
+  <div class="corner-dot top-left" aria-hidden="true"></div>
+  <div class="corner-dot top-right" aria-hidden="true"></div>
+
+  <!-- Heading Box -->
+  <div class="proj-heading-box">
+    <div class="proj-head-left">
+      <h2 class="proj-main-heading">Projects</h2>
+      <span class="proj-count-badge">04 Systems</span>
+    </div>
+
+    <!-- Dashed separator below heading -->
+    <div class="heading-dashed-sep" aria-hidden="true"></div>
+    <div class="corner-dot head-left-dot" aria-hidden="true"></div>
+    <div class="corner-dot head-right-dot" aria-hidden="true"></div>
+    <div class="corner-dot head-center-dot" aria-hidden="true"></div>
+  </div>
+
+  <!-- Symmetrical 2x2 Architectural Grid Container -->
+  <div class="projects-grid-wrap">
+    <!-- Center Vertical Dashed Divider (Hidden on Mobile) -->
+    <div class="grid-center-v" aria-hidden="true"></div>
+
+    <!-- Center Horizontal Dashed Divider -->
+    <div class="grid-center-h" aria-hidden="true"></div>
+
+    <!-- Center Intersection Node -->
+    <div class="grid-cross-dot" aria-hidden="true"></div>
+
+    <!-- Project Cards 2-Column Grid -->
+    <div class="projects-grid">
+      {projectsData.map((project) => (
+        <article
+          class="project-card group"
+          id={`project-${project.id}`}
+          data-slug={project.slug}
+          data-link={project.link}
+        >
+          <!-- Outer Visual Preview Frame (Aspect 1.38) -->
+          <a
+            href={project.link}
+            class="proj-visual-container"
+            aria-label={`View ${project.title} details`}
+          >
+            <!-- Ambient Bespoke Engineering Sketch Background (Rendered via CSS background-image for zero-broken-image robustness) -->
+            <div
+              class="proj-ambient-bg"
+              style={`background-image: url('${project.backgroundImage}');`}
+              aria-hidden="true"
+            >
+              <div class="ambient-vignette"></div>
+            </div>
+
+            <!-- Pin Badge on Top Right -->
+            <div class="proj-top-bar">
+              {project.hasPin && (
+                <div class="pin-badge" title="Featured Pinned System">
+                  <svg
+                    viewBox="0 0 24 24"
+                    class="pin-svg"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 17v5" />
+                    <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+                  </svg>
+                </div>
+              )}
+            </div>
+
+            <!-- Floating Screenshot Container (Tucks down gently on hover to reveal more ambient sketch) -->
+            <div class="floating-preview-wrap">
+              <div class="preview-aspect">
+                <!-- Light Theme Mockup -->
+                <img
+                  src={project.lightImage}
+                  alt={`${project.title} interface architecture`}
+                  class="preview-svg-img mockup-light"
+                  loading="lazy"
+                />
+                <!-- Dark Theme Mockup -->
+                <img
+                  src={project.image}
+                  alt={`${project.title} interface architecture`}
+                  class="preview-svg-img mockup-dark"
+                  loading="lazy"
+                />
+              </div>
+            </div>
+          </a>
+
+          <!-- Project Information Section -->
+          <div class="proj-info-block">
+            <!-- Title & Status Row -->
+            <div class="proj-meta-row">
+              <h3 class="proj-title">
+                <a href={project.link} class="proj-title-link">
+                  {project.title}
+                </a>
+              </h3>
+
+              <div class={`status-pill pill-${project.statusType}`}>
+                <span class="status-dot"></span>
+                <span class="status-text">{project.status}</span>
+              </div>
+            </div>
+
+            <!-- Authentic Senior Description -->
+            <p class="proj-desc">{project.description}</p>
+
+            <!-- Bottom Row: Tech Icons on Left, View Project Link on Right -->
+            <div class="proj-footer-row">
+              <div class="tech-icons-row" role="list" aria-label="Technologies used">
+                {project.tech.map((t) => (
+                  <div class="tech-icon-wrap" title={t.name} role="listitem">
+                    <svg
+                      viewBox="0 0 16 16"
+                      class="tech-svg"
+                      fill="currentColor"
+                      aria-hidden="true"
+                      set:html={techIcons[t.icon] || techIcons.linux}
+                    />
+                    <span class="tech-tooltip">{t.name}</span>
+                  </div>
+                ))}
+              </div>
+
+              <a href={project.link} class="view-proj-link" aria-label={`View ${project.title}`}>
+                <span>View Project</span>
+                <svg
+                  viewBox="0 0 24 24"
+                  class="proj-arrow"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <line x1="7" y1="17" x2="17" y2="7"></line>
+                  <polyline points="7 7 17 7 17 17"></polyline>
+                </svg>
+              </a>
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+
+    <!-- Bottom Full Width Dashed Divider -->
+    <div class="proj-bottom-dashed" aria-hidden="true"></div>
+    <div class="corner-dot bottom-left" aria-hidden="true"></div>
+    <div class="corner-dot bottom-right" aria-hidden="true"></div>
+  </div>
+
+  <!-- Centered View All Button with Signature Double-Border Frame -->
+  <div class="view-all-container">
+    <a href="/case-studies" class="view-all-frame-btn" aria-label="View all projects and case studies">
+      <!-- Subtle Outer Ring -->
+      <div class="btn-outer-halo" aria-hidden="true"></div>
+      
+      <!-- Inner Solid Button Body -->
+      <div class="btn-inner-body">
+        <span>View All</span>
+        <svg
+          viewBox="0 0 24 24"
+          class="btn-arrow-icon"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <line x1="7" y1="17" x2="17" y2="7"></line>
+          <polyline points="7 7 17 7 17 17"></polyline>
+        </svg>
+      </div>
+    </a>
+  </div>
+</section>
+
+<style>
+  /* ═══ Section Wrapper ═══ */
+  .projects-section {
+    position: relative;
+    padding: 32px 0 54px;
+    background: transparent;
+  }
+
+  /* Architectural dashed borders matching portfolio grid system */
+  .proj-top-dashed {
+    position: absolute;
+    top: 0;
+    left: calc(var(--pad) - 8px);
+    right: calc(var(--pad) - 8px);
+    height: 1px;
+    background: var(--line-2);
+    mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+    -webkit-mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+  }
+
+  .proj-bottom-dashed {
+    position: absolute;
+    bottom: 0;
+    left: calc(var(--pad) - 8px);
+    right: calc(var(--pad) - 8px);
+    height: 1px;
+    background: var(--line-2);
+    mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+    -webkit-mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+  }
+
+  /* Intersection corner dots */
+  .corner-dot {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    background: var(--fg);
+    opacity: 0.45;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  .corner-dot.top-left {
+    top: 0;
+    left: calc(var(--pad) - 8px);
+    transform: translate(-50%, -50%);
+  }
+
+  .corner-dot.top-right {
+    top: 0;
+    right: calc(var(--pad) - 8px);
+    transform: translate(50%, -50%);
+  }
+
+  .corner-dot.bottom-left {
+    bottom: 0;
+    left: calc(var(--pad) - 8px);
+    transform: translate(-50%, 50%);
+  }
+
+  .corner-dot.bottom-right {
+    bottom: 0;
+    right: calc(var(--pad) - 8px);
+    transform: translate(50%, 50%);
+  }
+
+  /* Heading Box */
+  .proj-heading-box {
+    position: relative;
+    padding: 6px var(--pad) 14px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .proj-head-left {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .proj-main-heading {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--fg);
+    margin: 0;
+  }
+
+  .proj-count-badge {
+    font: 600 11.5px/1 var(--mono);
+    color: var(--soft);
+    letter-spacing: 0.02em;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--card);
+    border: 1px solid var(--line-2);
+  }
+
+  .heading-dashed-sep {
+    position: absolute;
+    bottom: 0;
+    left: calc(var(--pad) - 8px);
+    right: calc(var(--pad) - 8px);
+    height: 1px;
+    background: var(--line-2);
+    mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+    -webkit-mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+  }
+
+  .corner-dot.head-left-dot {
+    bottom: 0;
+    left: calc(var(--pad) - 8px);
+    transform: translate(-50%, 50%);
+  }
+
+  .corner-dot.head-right-dot {
+    bottom: 0;
+    right: calc(var(--pad) - 8px);
+    transform: translate(50%, 50%);
+  }
+
+  .corner-dot.head-center-dot {
+    bottom: 0;
+    left: 50%;
+    transform: translate(-50%, 50%);
+  }
+
+  /* ═══ Symmetrical 2x2 Grid Container ═══ */
+  .projects-grid-wrap {
+    position: relative;
+    padding: 0 var(--pad) 32px;
+  }
+
+  .grid-center-v {
+    position: absolute;
+    top: 0;
+    bottom: 32px;
+    left: 50%;
+    width: 1px;
+    background: var(--line-2);
+    mask-image: repeating-linear-gradient(to bottom, black 0, black 1px, transparent 1px, transparent 6px);
+    -webkit-mask-image: repeating-linear-gradient(to bottom, black 0, black 1px, transparent 1px, transparent 6px);
+    transform: translateX(-50%);
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .grid-center-h {
+    position: absolute;
+    top: 50%;
+    left: calc(var(--pad) - 8px);
+    right: calc(var(--pad) - 8px);
+    height: 1px;
+    background: var(--line-2);
+    mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+    -webkit-mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  .grid-cross-dot {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 3px;
+    height: 3px;
+    background: var(--fg);
+    opacity: 0.55;
+    transform: translate(-50%, -50%);
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  .projects-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 36px 40px;
+    position: relative;
+    z-index: 6;
+  }
+
+  /* ═══ Project Card ═══ */
+  .project-card {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    position: relative;
+  }
+
+  /* Visual Container (Aspect ~1.38)
+     REST STATE: Pure, pristine white canvas like previously.
+     HOVER STATE: The colorful engineering schematics bloom seamlessly into view! */
+  .proj-visual-container {
+    display: block;
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1.38;
+    border-radius: 12px;
+    border: 1px solid var(--line-2);
+    background: #ffffff;
+    padding: 12px 14px 0;
+    overflow: hidden;
+    text-decoration: none;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: border-color 0.28s var(--ease-out), box-shadow 0.28s var(--ease-out);
+  }
+
+  :global(html.dark) .proj-visual-container {
+    background: #0b0d13;
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+
+  .project-card:hover .proj-visual-container {
+    border-color: var(--line);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.09);
+  }
+
+  :global(html.dark) .project-card:hover .proj-visual-container {
+    border-color: rgba(255, 255, 255, 0.2);
+    box-shadow: 0 14px 38px rgba(0, 0, 0, 0.65);
+  }
+
+  /* ═══ Ambient Engineering Sketch (Hidden at rest, blooms with catchy colors on hover) ═══ */
+  .proj-ambient-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 1;
+    background-size: cover;
+    background-position: top center;
+    background-repeat: no-repeat;
+    opacity: 0; /* Clean white at rest! */
+    transform: scale(0.98);
+    transition: opacity 0.32s cubic-bezier(0.16, 1, 0.3, 1), transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* When cursor is on card: reveal full, vibrant, professional, catchy colors */
+  .project-card:hover .proj-ambient-bg {
+    opacity: 1;
+    transform: scale(1.025);
+  }
+
+  :global(html.dark) .project-card:hover .proj-ambient-bg {
+    opacity: 0.95;
+    filter: contrast(1.15) brightness(1.1);
+  }
+
+  .ambient-vignette {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 20%, transparent 45%, rgba(0, 0, 0, 0.04) 100%);
+    pointer-events: none;
+  }
+
+  :global(html.dark) .ambient-vignette {
+    background: radial-gradient(circle at 50% 20%, transparent 40%, rgba(0, 0, 0, 0.35) 100%);
+  }
+
+  /* Top Bar with Pin */
+  .proj-top-bar {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    min-height: 24px;
+    position: relative;
+    z-index: 12;
+  }
+
+  .pin-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    border: 1px solid var(--line-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--soft);
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: color 0.2s, border-color 0.2s, background 0.2s, transform 0.22s var(--spring);
+  }
+
+  :global(html.dark) .pin-badge {
+    background: rgba(18, 20, 26, 0.85);
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+
+  .project-card:hover .pin-badge {
+    color: var(--fg);
+    border-color: var(--line);
+    transform: rotate(5deg) scale(1.06);
+  }
+
+  .pin-svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  /* ═══ Floating Preview Window ═══ */
+  .floating-preview-wrap {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 86%;
+    height: 78%;
+    border-radius: 8px 8px 0 0;
+    border: 1px solid var(--line-2);
+    border-bottom: none;
+    background: #ffffff;
+    overflow: hidden;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.07);
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s;
+    z-index: 5;
+  }
+
+  /* When hovered: tucks down gently to reveal the engineering sketch at the border */
+  .project-card:hover .floating-preview-wrap {
+    transform: translateX(-50%) translateY(6px) scale(0.95);
+    box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.04);
+  }
+
+  :global(html.dark) .floating-preview-wrap {
+    background: #0c0e14;
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.6);
+  }
+
+  .preview-aspect {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .preview-svg-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  /* Light vs Dark Mockup Switching */
+  .mockup-light {
+    display: block;
+  }
+
+  .mockup-dark {
+    display: none;
+  }
+
+  :global(html.dark) .mockup-light {
+    display: none;
+  }
+
+  :global(html.dark) .mockup-dark {
+    display: block;
+  }
+
+  /* ═══ Info Block ═══ */
+  .proj-info-block {
+    margin-top: 14px;
+    display: flex;
+    flex-direction: column;
+    padding: 0 2px;
+  }
+
+  .proj-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .proj-title {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    color: var(--fg);
+    margin: 0;
+  }
+
+  .proj-title-link {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.18s;
+  }
+
+  .proj-title-link:hover {
+    color: var(--fg);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Status Pill */
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    background: var(--card);
+    font: 600 11px/1 var(--mono);
+    color: var(--soft);
+    flex-shrink: 0;
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+  }
+
+  .pill-live .status-dot {
+    background: #10b981;
+    box-shadow: 0 0 6px rgba(16, 185, 129, 0.4);
+  }
+
+  .pill-building .status-dot {
+    background: #ef4444;
+    box-shadow: 0 0 6px rgba(239, 68, 68, 0.4);
+  }
+
+  .pill-active .status-dot {
+    background: #3b82f6;
+    box-shadow: 0 0 6px rgba(59, 130, 246, 0.4);
+  }
+
+  /* Description */
+  .proj-desc {
+    margin: 8px 0 0;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--fg-2);
+    padding-right: 8px;
+  }
+
+  /* Footer Row: Tech Icons + Link */
+  .proj-footer-row {
+    margin-top: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .tech-icons-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+  }
+
+  .tech-icon-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--soft);
+    cursor: default;
+    transition: color 0.18s, transform 0.18s;
+  }
+
+  .tech-icon-wrap:hover {
+    color: var(--fg);
+    transform: translateY(-1px);
+  }
+
+  .tech-svg {
+    width: 14.5px;
+    height: 14.5px;
+    display: block;
+  }
+
+  /* Tooltip */
+  .tech-tooltip {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%) translateY(4px);
+    padding: 3px 7px;
+    border-radius: 4px;
+    background: var(--fg);
+    color: var(--bg);
+    font: 600 10px/1 var(--sans);
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s var(--ease-out), transform 0.18s var(--ease-out);
+    z-index: 50;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  }
+
+  .tech-icon-wrap:hover .tech-tooltip {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* View Project Button */
+  .view-proj-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font: 600 12px/1 var(--sans);
+    color: var(--soft);
+    text-decoration: none;
+    flex-shrink: 0;
+    transition: color 0.18s;
+  }
+
+  .project-card:hover .view-proj-link {
+    color: var(--fg);
+  }
+
+  .proj-arrow {
+    width: 13px;
+    height: 13px;
+    transition: transform 0.22s var(--spring);
+  }
+
+  .project-card:hover .proj-arrow {
+    transform: translate(2px, -2px);
+  }
+
+  /* ═══ View All Signature Button ═══ */
+  .view-all-container {
+    display: flex;
+    justify-content: center;
+    position: relative;
+    margin-top: -19px;
+    z-index: 20;
+  }
+
+  .view-all-frame-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  /* Subtle Outer Ring Frame */
+  .btn-outer-halo {
+    position: absolute;
+    inset: -5px;
+    border-radius: 11px;
+    border: 1px solid var(--line-2);
+    pointer-events: none;
+    transition: border-color 0.24s var(--ease-out);
+  }
+
+  .view-all-frame-btn:hover .btn-outer-halo {
+    border-color: var(--line);
+  }
+
+  /* Solid Inner Button Body */
+  .btn-inner-body {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 18px;
+    border-radius: 6px;
+    background: var(--card);
+    border: 1px solid var(--line-2);
+    color: var(--fg);
+    font: 600 13px/1 var(--sans);
+    letter-spacing: -0.01em;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: background 0.2s, border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+  }
+
+  .view-all-frame-btn:hover .btn-inner-body {
+    background: var(--hover);
+    border-color: var(--fg);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    transform: translateY(-1px);
+  }
+
+  .btn-arrow-icon {
+    width: 14px;
+    height: 14px;
+    color: var(--soft);
+    transition: transform 0.22s var(--spring), color 0.18s;
+  }
+
+  .view-all-frame-btn:hover .btn-arrow-icon {
+    color: var(--fg);
+    transform: translate(2px, -2px);
+  }
+
+  /* ═══ Responsive Breakpoints ═══ */
+  @media (max-width: 768px) {
+    .projects-grid {
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+
+    .grid-center-v {
+      display: none;
+    }
+
+    .grid-center-h {
+      display: none;
+    }
+
+    .grid-cross-dot {
+      display: none;
+    }
+
+    .corner-dot.head-center-dot {
+      display: none;
+    }
+
+    .proj-visual-container {
+      aspect-ratio: 1.32;
+    }
+  }
+
+  @media (max-width: 500px) {
+    .projects-grid {
+      gap: 20px;
+    }
+    .proj-content {
+      padding: 16px 14px 18px;
+    }
+    .proj-title {
+      font-size: 16px;
+    }
+    .proj-desc {
+      font-size: 13px;
+    }
+    .proj-tags {
+      gap: 4px;
+    }
+    .proj-tag {
+      font-size: 10px;
+      padding: 2px 6px;
+    }
+    .proj-visual-container {
+      aspect-ratio: 16 / 10;
+    }
+  }
+</style>

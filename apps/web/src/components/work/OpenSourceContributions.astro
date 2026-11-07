@@ -1,0 +1,620 @@
+---
+import { mergedContributions, openContributions, closedContributions } from "@/data/open-source";
+
+const topMerged = mergedContributions.slice(0, 5);
+const topOpen = openContributions.slice(0, 5);
+const topClosed = closedContributions.slice(0, 5);
+---
+
+<section class="oss-section" id="opensource" aria-label="Open Source Contributions">
+  <div class="oss-heading-box">
+    <div class="oss-head-left">
+      <h2 class="oss-main-heading">Open Source Contributions</h2>
+      <span class="oss-badge">Across 14 Organizations</span>
+    </div>
+
+    <!-- Tactile Segmented Status Board -->
+    <div class="oss-board-frame">
+      <div class="oss-board-chassis" role="tablist" aria-label="Filter contributions by status">
+        <!-- Smooth Sliding Pill Surface -->
+        <div class="oss-board-slider pos-merged" id="oss-board-slider" aria-hidden="true"></div>
+
+        <button
+          type="button"
+          class="oss-board-btn active"
+          data-tab="merged"
+          role="tab"
+          aria-selected="true"
+        >
+          <span class="btn-dot merged" aria-hidden="true"></span>
+          <span class="btn-label">Merged</span>
+        </button>
+
+        <button
+          type="button"
+          class="oss-board-btn"
+          data-tab="open"
+          role="tab"
+          aria-selected="false"
+        >
+          <span class="btn-dot open" aria-hidden="true"></span>
+          <span class="btn-label">Open</span>
+        </button>
+
+        <button
+          type="button"
+          class="oss-board-btn"
+          data-tab="closed"
+          role="tab"
+          aria-selected="false"
+        >
+          <span class="btn-dot closed" aria-hidden="true"></span>
+          <span class="btn-label">Closed</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="dashed-line" aria-hidden="true"></div>
+  </div>
+
+  <div class="oss-card">
+    <!-- Pane 1: Merged Contributions (Default Active) -->
+    <div class="pr-tab-pane active" id="pane-merged" role="tabpanel" data-tab="merged">
+      <div class="pr-list" role="list">
+        {topMerged.map((item, idx) => (
+          <a
+            href={item.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="pr-item"
+            role="listitem"
+            aria-label={`View ${item.kind === "issue" ? "Issue" : "Pull Request"} #${item.number}: ${item.title}`}
+          >
+            <div class="pr-item-top">
+              <span class="pr-status-dot merged" aria-hidden="true"></span>
+              <h3 class="pr-title">{item.title}</h3>
+              {item.kind === "issue" && <span class="pr-kind-tag">ISSUE</span>}
+              <span class="pr-num">#{item.number}</span>
+            </div>
+
+            <div class="pr-item-meta">
+              <span class="pr-repo">{item.repo}</span>
+              <span class="meta-sep">&middot;</span>
+              <span class="pr-org">{item.org}</span>
+              <svg viewBox="0 0 16 16" class="pr-link-icon" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M4 12L12 4M6 4h6v6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+
+            {idx < topMerged.length - 1 && (
+              <div class="item-dashed-line" aria-hidden="true"></div>
+            )}
+          </a>
+        ))}
+      </div>
+    </div>
+
+    <!-- Pane 2: Open Contributions (PRs & Issues) -->
+    <div class="pr-tab-pane" id="pane-open" role="tabpanel" data-tab="open" style="display: none;">
+      <div class="pr-list" role="list">
+        {topOpen.map((item, idx) => (
+          <a
+            href={item.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="pr-item"
+            role="listitem"
+            aria-label={`View ${item.kind === "issue" ? "Issue" : "Pull Request"} #${item.number}: ${item.title}`}
+          >
+            <div class="pr-item-top">
+              <span class="pr-status-dot open" aria-hidden="true"></span>
+              <h3 class="pr-title">{item.title}</h3>
+              {item.kind === "issue" && <span class="pr-kind-tag issue-open">ISSUE</span>}
+              <span class="pr-num">#{item.number}</span>
+            </div>
+
+            <div class="pr-item-meta">
+              <span class="pr-repo">{item.repo}</span>
+              <span class="meta-sep">&middot;</span>
+              <span class="pr-org">{item.org}</span>
+              <svg viewBox="0 0 16 16" class="pr-link-icon" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M4 12L12 4M6 4h6v6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+
+            {idx < topOpen.length - 1 && (
+              <div class="item-dashed-line" aria-hidden="true"></div>
+            )}
+          </a>
+        ))}
+      </div>
+    </div>
+
+    <!-- Pane 3: Closed Contributions (PRs & Issues) -->
+    <div class="pr-tab-pane" id="pane-closed" role="tabpanel" data-tab="closed" style="display: none;">
+      <div class="pr-list" role="list">
+        {topClosed.map((item, idx) => (
+          <a
+            href={item.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="pr-item"
+            role="listitem"
+            aria-label={`View ${item.kind === "issue" ? "Issue" : "Pull Request"} #${item.number}: ${item.title}`}
+          >
+            <div class="pr-item-top">
+              <span class="pr-status-dot closed" aria-hidden="true"></span>
+              <h3 class="pr-title">{item.title}</h3>
+              {item.kind === "issue" && <span class="pr-kind-tag issue-closed">ISSUE</span>}
+              <span class="pr-num">#{item.number}</span>
+            </div>
+
+            <div class="pr-item-meta">
+              <span class="pr-repo">{item.repo}</span>
+              <span class="meta-sep">&middot;</span>
+              <span class="pr-org">{item.org}</span>
+              <svg viewBox="0 0 16 16" class="pr-link-icon" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M4 12L12 4M6 4h6v6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+
+            {idx < topClosed.length - 1 && (
+              <div class="item-dashed-line" aria-hidden="true"></div>
+            )}
+          </a>
+        ))}
+      </div>
+    </div>
+
+    <!-- View All Button linking to dedicated /pull-requests page with tab -->
+    <div class="view-all-wrap">
+      <div class="view-all-dashed-line" aria-hidden="true"></div>
+      <a
+        id="oss-view-all-btn"
+        href="/pull-requests?tab=merged"
+        class="view-all-btn"
+        aria-label="View all contributions on dedicated archive page"
+      >
+        <span class="view-all-text">View All</span>
+        <svg viewBox="0 0 24 24" class="view-all-icon" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <line x1="7" y1="17" x2="17" y2="7"></line>
+          <polyline points="7 7 17 7 17 17"></polyline>
+        </svg>
+      </a>
+    </div>
+  </div>
+</section>
+
+<script>
+  function initOssBoard() {
+    const tabButtons = Array.from(document.querySelectorAll(".oss-board-btn")) as HTMLButtonElement[];
+    const panes = Array.from(document.querySelectorAll(".pr-tab-pane")) as HTMLElement[];
+    const slider = document.getElementById("oss-board-slider");
+    const viewAllBtn = document.getElementById("oss-view-all-btn") as HTMLAnchorElement | null;
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        if (!tab) return;
+
+        // Sound effect on interaction
+        if ((window as any).sound && typeof (window as any).sound.play === "function") {
+          (window as any).sound.play("click", { x: window.innerWidth / 2 });
+        }
+
+        // Update active tab buttons
+        tabButtons.forEach((b) => {
+          b.classList.remove("active");
+          b.setAttribute("aria-selected", "false");
+        });
+        btn.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
+
+        // Slide the pill indicator smoothly
+        if (slider) {
+          slider.className = `oss-board-slider pos-${tab}`;
+        }
+
+        // Switch visible pane
+        panes.forEach((pane) => {
+          if (pane.dataset.tab === tab) {
+            pane.style.display = "flex";
+            pane.classList.add("active");
+          } else {
+            pane.style.display = "none";
+            pane.classList.remove("active");
+          }
+        });
+
+        // Update View All button destination URL (keeps text cleanly as "View All")
+        if (viewAllBtn) {
+          viewAllBtn.href = `/pull-requests?tab=${tab}`;
+        }
+      });
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initOssBoard);
+  } else {
+    initOssBoard();
+  }
+</script>
+
+<style>
+  .oss-section {
+    padding: 24px 0 16px;
+    position: relative;
+  }
+
+  .oss-heading-box {
+    position: relative;
+    padding: 6px var(--pad) 14px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .oss-head-left {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .oss-main-heading {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--fg);
+    margin: 0;
+  }
+
+  .oss-badge {
+    font: 500 11px/1 var(--mono);
+    color: var(--soft);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* Tactile Segmented Status Board Frame */
+  .oss-board-frame {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    border-radius: 11px;
+    border: 1px solid var(--line);
+    background: transparent;
+    transition: border-color 0.22s ease;
+  }
+
+  .oss-board-frame:hover {
+    border-color: var(--line-2);
+  }
+
+  .oss-board-chassis {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 3px;
+    background: var(--hover);
+    border: 1px solid var(--line-2);
+    border-radius: 8px;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
+    user-select: none;
+    min-width: 230px;
+  }
+
+  /* Sliding Indicator */
+  .oss-board-slider {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc((100% - 6px) / 3);
+    border-radius: 6px;
+    background: var(--card);
+    border: 1px solid var(--line-2);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    transition: transform 0.28s var(--ease-out);
+    will-change: transform;
+    pointer-events: none;
+  }
+
+  .oss-board-slider.pos-merged {
+    transform: translateX(0%);
+  }
+
+  .oss-board-slider.pos-open {
+    transform: translateX(100%);
+  }
+
+  .oss-board-slider.pos-closed {
+    transform: translateX(200%);
+  }
+
+  .oss-board-btn {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 14px;
+    font: 500 12.5px/1 var(--sans);
+    color: var(--soft);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: color 0.18s ease;
+    outline: none;
+  }
+
+  .oss-board-btn:hover {
+    color: var(--fg);
+  }
+
+  .oss-board-btn.active {
+    color: var(--fg);
+    font-weight: 600;
+  }
+
+  .btn-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .btn-dot.merged {
+    background: #a855f7;
+    box-shadow: 0 0 5px rgba(168, 85, 247, 0.5);
+  }
+
+  .btn-dot.open {
+    background: #10b981;
+    box-shadow: 0 0 5px rgba(16, 185, 129, 0.5);
+  }
+
+  .btn-dot.closed {
+    background: #f43f5e;
+    box-shadow: 0 0 5px rgba(244, 63, 94, 0.5);
+  }
+
+  .dashed-line {
+    position: absolute;
+    bottom: 0;
+    left: calc(var(--pad) - 8px);
+    right: calc(var(--pad) - 8px);
+    height: 1px;
+    background: var(--line-2);
+    mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+    -webkit-mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+  }
+
+  .oss-card {
+    margin: 0 var(--pad);
+    border-radius: 10px;
+    border: 1px solid var(--line-2);
+    background: var(--card);
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  }
+
+  .pr-tab-pane {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .pr-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pr-item {
+    position: relative;
+    padding: 14px 18px;
+    text-decoration: none;
+    color: inherit;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    transition: background-color 0.18s ease;
+  }
+
+  .pr-item:hover {
+    background: var(--hover);
+  }
+
+  .pr-item-top {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .pr-status-dot {
+    width: 7.5px;
+    height: 7.5px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    transform: translateY(-1px);
+  }
+
+  .pr-status-dot.merged {
+    background: #a855f7;
+    box-shadow: 0 0 6px rgba(168, 85, 247, 0.5);
+  }
+
+  .pr-status-dot.open {
+    background: #10b981;
+    box-shadow: 0 0 6px rgba(16, 185, 129, 0.5);
+  }
+
+  .pr-status-dot.closed {
+    background: #f43f5e;
+    box-shadow: 0 0 6px rgba(244, 63, 94, 0.5);
+  }
+
+  .pr-title {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--fg);
+    margin: 0;
+    letter-spacing: -0.01em;
+    flex: 1;
+    transition: color 0.18s ease;
+  }
+
+  .pr-item:hover .pr-title {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .pr-kind-tag {
+    font: 700 9px/1 var(--mono);
+    padding: 2px 5px;
+    border-radius: 3px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .pr-kind-tag.issue-open {
+    background: rgba(16, 185, 129, 0.12);
+    color: #10b981;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+  }
+
+  .pr-kind-tag.issue-closed {
+    background: rgba(244, 63, 94, 0.12);
+    color: #f43f5e;
+    border: 1px solid rgba(244, 63, 94, 0.3);
+  }
+
+  .pr-num {
+    font: 500 11.5px/1 var(--mono);
+    color: var(--soft);
+  }
+
+  .pr-item-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 17.5px;
+    font: 11.5px/1 var(--mono);
+    color: var(--muted);
+  }
+
+  .pr-repo {
+    color: var(--fg-2);
+  }
+
+  .meta-sep {
+    color: var(--line-2);
+  }
+
+  .pr-org {
+    color: var(--soft);
+  }
+
+  .pr-link-icon {
+    width: 11px;
+    height: 11px;
+    color: var(--soft);
+    margin-left: auto;
+    transition: transform 0.2s var(--spring), color 0.18s;
+  }
+
+  .pr-item:hover .pr-link-icon {
+    color: var(--fg);
+    transform: translate(2px, -2px);
+  }
+
+  .item-dashed-line {
+    position: absolute;
+    bottom: 0;
+    left: 18px;
+    right: 18px;
+    height: 1px;
+    background: var(--line);
+    mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+    -webkit-mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+  }
+
+  /* View All Button */
+  .view-all-wrap {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 18px 0 14px;
+  }
+
+  .view-all-dashed-line {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--line-2);
+    mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+    -webkit-mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+  }
+
+  .view-all-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px;
+    border-radius: 6px;
+    background: var(--card);
+    border: 1px solid var(--line-2);
+    color: var(--fg);
+    text-decoration: none;
+    font: 600 13px/1 var(--sans);
+    letter-spacing: -0.01em;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: all 0.22s var(--ease-out);
+  }
+
+  .view-all-btn:hover {
+    background: var(--hover);
+    border-color: var(--fg);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  }
+
+  .view-all-icon {
+    width: 13px;
+    height: 13px;
+    color: var(--soft);
+    transition: transform 0.2s var(--spring), color 0.18s;
+  }
+
+  .view-all-btn:hover .view-all-icon {
+    color: var(--fg);
+    transform: translate(2px, -2px);
+  }
+
+  @media (max-width: 640px) {
+    .oss-heading-box {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .oss-board-frame {
+      width: 100%;
+    }
+    .oss-board-chassis {
+      width: 100%;
+    }
+    .oss-board-btn {
+      padding: 6px 10px;
+      font-size: 11.5px;
+    }
+  }
+</style>
