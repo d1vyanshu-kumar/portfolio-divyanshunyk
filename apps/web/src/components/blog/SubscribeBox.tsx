@@ -1,121 +1,88 @@
-import { useState } from 'react';
-import confetti from 'canvas-confetti';
-import { subscribeEmail } from '@/lib/supabase';
+import { useState } from "react";
+import { subscribeEmail } from "@/lib/supabase";
 
 interface SubscribeBoxProps {
-  variant?: 'banner' | 'compact';
+  variant?: "banner" | "compact";
 }
 
-export default function SubscribeBox({ variant = 'banner' }: SubscribeBoxProps) {
-  const [email, setEmail] = useState('');
-  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
-  const [message, setMessage] = useState('');
+export default function SubscribeBox({
+  variant = "banner",
+}: SubscribeBoxProps) {
+  const [email, setEmail] = useState("");
+  const [status, setStatus] = useState<
+    "idle" | "loading" | "success" | "error"
+  >("idle");
+  const [message, setMessage] = useState("");
 
-  const handleSubscribe = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim()) return;
-
-    setStatus('loading');
-    setMessage('');
-
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!email || !email.includes("@")) return;
+    setStatus("loading");
     try {
-      const res = await subscribeEmail(email);
-      if (res.success) {
-        setStatus('success');
-        setMessage(res.message);
-        setEmail('');
-
-        // Fire celebratory confetti!
-        try {
-          confetti({
-            particleCount: 80,
-            spread: 70,
-            origin: { y: 0.75 },
-            colors: ['#FF5436', '#FF7A62', '#3DDC84', '#F59E0B', '#38BDF8'],
-          });
-        } catch {}
-      } else {
-        setStatus('error');
-        setMessage(res.message);
-      }
+      const result = await subscribeEmail(email);
+      setStatus(result.success ? "success" : "error");
+      setMessage(result.message);
+      if (result.success) setEmail("");
     } catch {
-      setStatus('error');
-      setMessage('Something went wrong. Please try again.');
+      setStatus("error");
+      setMessage("Unable to subscribe at this moment. Please try again.");
     }
-  };
+  }
 
   return (
-    <section className={"subscribe-box subscribe-" + variant}>
-      <div className="subscribe-inner">
-        <div className="subscribe-header">
-          <span className="subscribe-badge">⚡ STAY IN THE LOOP</span>
-          <h3 className="subscribe-title">
-            {variant === 'banner'
-              ? 'Get notified when the next post drops.'
-              : 'Enjoyed this read? Never miss the next one.'}
-          </h3>
-          <p className="subscribe-desc">
-            Unfiltered notes on distributed systems, tech architecture, goals, and life lessons. Zero spam, high signal only.
-          </p>
+    <section
+      className={`subscribe-box subscribe-${variant}`}
+      aria-label="Subscribe to writing updates"
+    >
+      <div className="subscribe-content">
+        <div className="subscribe-badge">
+          <span className="subscribe-dot" aria-hidden="true"></span>
+          <span>Newsletter</span>
         </div>
-
-        {status === 'success' ? (
-          <div className="subscribe-success-card">
-            <span className="subscribe-success-icon">🎉</span>
-            <div>
-              <h4 className="subscribe-success-title">You are on the list!</h4>
-              <p className="subscribe-success-desc">{message}</p>
-            </div>
-            <button
-              type="button"
-              className="subscribe-reset-btn"
-              onClick={() => {
-                setStatus('idle');
-                setMessage('');
-              }}
-            >
-              Add another email
-            </button>
-          </div>
-        ) : (
-          <form className="subscribe-form" onSubmit={handleSubscribe}>
-            <div className="subscribe-input-wrapper">
-              <span className="subscribe-input-icon">✉️</span>
-              <input
-                type="email"
-                className="subscribe-input"
-                placeholder="your.email@domain.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                disabled={status === 'loading'}
-                aria-label="Email address for subscription"
-              />
-            </div>
+        <h3 className="subscribe-title">Get the next post in your inbox.</h3>
+        <p className="subscribe-desc">
+          I write when there is something genuinely useful to explain: an implementation detail, a database failure mode, or an architectural trade-off worth documenting. Zero spam.
+        </p>
+      </div>
+      {status === "success" ? (
+        <div className="subscribe-success" role="status">
+          <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" style={{ width: 16, height: 16, stroke: "currentColor", fill: "none", strokeWidth: 2 }}>
+            <path d="M20 6L9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span>{message || "Thank you! Welcome to the list."}</span>
+        </div>
+      ) : (
+        <form className="subscribe-form" onSubmit={handleSubmit}>
+          <div className="subscribe-input-wrap">
+            <label className="sr-only" htmlFor={`subscription-${variant}`}>
+              Email address
+            </label>
+            <input
+              id={`subscription-${variant}`}
+              type="email"
+              className="subscribe-input"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="you@example.com"
+              required
+              disabled={status === "loading"}
+              autoComplete="email"
+            />
             <button
               type="submit"
-              className="subscribe-submit-btn"
-              disabled={status === 'loading' || !email.trim()}
+              className="subscribe-btn"
+              disabled={status === "loading"}
             >
-              {status === 'loading' ? (
-                <span className="subscribe-spinner" aria-hidden="true" />
-              ) : (
-                'Subscribe'
-              )}
+              {status === "loading" ? "Joining..." : "Subscribe"}
             </button>
-          </form>
-        )}
-
-        {status === 'error' && (
-          <p className="subscribe-error-msg">⚠️ {message}</p>
-        )}
-
-        <div className="subscribe-footer">
-          <span>🔒 No spam, ever</span>
-          <span>·</span>
-          <span>Unsubscribe anytime in 1-click</span>
-        </div>
-      </div>
+          </div>
+          {status === "error" && (
+            <p className="subscribe-error" role="alert">
+              {message}
+            </p>
+          )}
+        </form>
+      )}
     </section>
   );
 }
