@@ -1,0 +1,700 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import NavDock from "@/components/nav/NavDock.astro";
+import Footer from "@/components/footer/Footer.astro";
+import { mergedContributions, openContributions, closedContributions } from "@/data/open-source";
+
+const allContributions = [...mergedContributions, ...openContributions, ...closedContributions];
+---
+
+<BaseLayout
+  title="Pull Requests · Divyanshu Kumar"
+  description="Complete archive of open source pull requests, merged contributions, open RFCs, and patches across distributed systems and public organizations."
+  hasBack={true}
+>
+  <NavDock hasBack={true} />
+
+  <main class="pr-page-main">
+    <!-- Header with Back Button + Title -->
+    <header class="pr-page-header">
+      <div class="pr-head-inner">
+        <a href="/work#opensource" class="pr-back-btn" aria-label="Back to work section">
+          <svg viewBox="0 0 24 24" class="back-icon" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </a>
+
+        <div class="pr-title-column">
+          <h1 class="pr-archive-title">Pull Requests &amp; Issues</h1>
+          <p class="pr-archive-subtitle">Public GitHub archive : {allContributions.length} tracked pull requests and issues across 14 organizations</p>
+        </div>
+      </div>
+      <div class="dashed-header-line" aria-hidden="true"></div>
+      <div class="corner-dot left-dot" aria-hidden="true"></div>
+      <div class="corner-dot right-dot" aria-hidden="true"></div>
+    </header>
+
+    <!-- Controls Bar: Status Filter Pills + Search Input -->
+    <section class="pr-controls-section" aria-label="Pull request filters">
+      <div class="controls-card">
+        <div class="filter-pills-row" role="tablist" aria-label="Filter pull requests by status">
+          <button class="filter-pill active" data-filter="all" role="tab" aria-selected="true">
+            <span class="pill-dot all"></span>
+            <span>All</span>
+          </button>
+          <button class="filter-pill" data-filter="merged" role="tab" aria-selected="false">
+            <span class="pill-dot purple"></span>
+            <span>Merged</span>
+          </button>
+          <button class="filter-pill" data-filter="open" role="tab" aria-selected="false">
+            <span class="pill-dot green"></span>
+            <span>Open</span>
+          </button>
+          <button class="filter-pill" data-filter="closed" role="tab" aria-selected="false">
+            <span class="pill-dot red"></span>
+            <span>Closed</span>
+          </button>
+        </div>
+
+        <div class="search-input-wrap">
+          <svg viewBox="0 0 24 24" class="search-icon" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input
+            type="text"
+            id="pr-search"
+            class="search-input"
+            placeholder="Search by title, repo, or org..."
+            aria-label="Search pull requests"
+          />
+        </div>
+      </div>
+
+      <div class="live-sync-banner" id="live-sync-status">
+        <span class="pulse-indicator" aria-hidden="true"></span>
+        <span class="sync-text">Verified public GitHub archive for d1vyanshu-kumar</span>
+      </div>
+    </section>
+
+    <!-- PR Archive List -->
+    <section class="pr-list-section" aria-label="List of pull requests">
+      <div class="pr-archive-card">
+        <div class="pr-items-container" id="pr-items-container">
+          {allContributions.map((item, idx) => (
+            <article
+              class="pr-archive-item"
+              data-status={item.state.toLowerCase()}
+              data-kind={item.kind}
+              data-repo={item.repo.toLowerCase()}
+              data-title={item.title.toLowerCase()}
+              data-org={item.org.toLowerCase()}
+              data-id={item.id}
+            >
+              <a
+                href={item.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="pr-item-anchor"
+                aria-label={`View ${item.kind === "issue" ? "Issue" : "Pull Request"} #${item.number}: ${item.title}`}
+              >
+                <div class="pr-top-line">
+                  <span class:list={["pr-status-indicator", item.state.toLowerCase()]} aria-hidden="true"></span>
+                  <h2 class="pr-item-title">{item.title}</h2>
+                  {item.kind === "issue" && (
+                    <span class:list={["pr-kind-tag", `issue-${item.state.toLowerCase()}`]}>ISSUE</span>
+                  )}
+                  <span class="pr-item-number">#{item.number}</span>
+                </div>
+
+                <div class="pr-meta-row">
+                  <span class="pr-item-repo">{item.repo}</span>
+                  <span class="pr-item-sep" aria-hidden="true">&middot;</span>
+                  <span class="pr-item-org">{item.org}</span>
+                  <span class="pr-item-sep" aria-hidden="true">&middot;</span>
+                  <span class:list={["pr-state-tag", item.state.toLowerCase()]}>{item.state}</span>
+                  <div class="pr-link-action">
+                    <span>View on GitHub</span>
+                    <svg viewBox="0 0 16 16" class="pr-out-icon" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M4 12L12 4M6 4h6v6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </div>
+                </div>
+              </a>
+
+              {idx < allContributions.length - 1 && (
+                <div class="pr-item-divider" aria-hidden="true"></div>
+              )}
+            </article>
+          ))}
+        </div>
+
+        <div class="pr-empty-state" id="pr-empty-state" style="display: none;">
+          <p class="empty-title">No matching contributions found</p>
+          <p class="empty-sub">Try adjusting your search query or filter tab</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<script>
+  function initPullRequestsPage() {
+    const searchInput = document.getElementById("pr-search") as HTMLInputElement | null;
+    const items = Array.from(document.querySelectorAll(".pr-archive-item")) as HTMLElement[];
+    const emptyState = document.getElementById("pr-empty-state");
+    const filterButtons = Array.from(document.querySelectorAll(".filter-pill")) as HTMLButtonElement[];
+
+    let currentFilter = "all";
+    let searchQuery = "";
+
+    function applyFilters() {
+      let visibleCount = 0;
+
+      items.forEach((item) => {
+        const status = item.dataset.status || "";
+        const repo = item.dataset.repo || "";
+        const title = item.dataset.title || "";
+        const org = item.dataset.org || "";
+
+        let matchesStatus = true;
+        if (currentFilter !== "all") {
+          matchesStatus = status === currentFilter;
+        }
+
+        const matchesSearch =
+          searchQuery === "" ||
+          title.includes(searchQuery) ||
+          repo.includes(searchQuery) ||
+          org.includes(searchQuery);
+
+        if (matchesStatus && matchesSearch) {
+          item.style.display = "block";
+          visibleCount++;
+        } else {
+          item.style.display = "none";
+        }
+      });
+
+      if (emptyState) {
+        emptyState.style.display = visibleCount === 0 ? "block" : "none";
+      }
+    }
+
+    // Filter pill tabs
+    filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        filterButtons.forEach((b) => {
+          b.classList.remove("active");
+          b.setAttribute("aria-selected", "false");
+        });
+        btn.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
+        currentFilter = btn.dataset.filter || "all";
+        applyFilters();
+      });
+    });
+
+    // Check URL search parameters (e.g., ?tab=open)
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = params.get("tab") || params.get("status");
+      if (tabParam && ["merged", "open", "closed", "all"].includes(tabParam.toLowerCase())) {
+        const targetBtn = filterButtons.find(
+          (b) => b.dataset.filter === tabParam.toLowerCase()
+        );
+        if (targetBtn) {
+          filterButtons.forEach((b) => {
+            b.classList.remove("active");
+            b.setAttribute("aria-selected", "false");
+          });
+          targetBtn.classList.add("active");
+          targetBtn.setAttribute("aria-selected", "true");
+          currentFilter = tabParam.toLowerCase();
+          applyFilters();
+        }
+      }
+    }
+
+    // Search input listener
+    if (searchInput) {
+      searchInput.addEventListener("input", (e) => {
+        searchQuery = ((e.target as HTMLInputElement).value || "").toLowerCase().trim();
+        applyFilters();
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initPullRequestsPage);
+  } else {
+    initPullRequestsPage();
+  }
+</script>
+
+<style>
+  .pr-page-main {
+    min-height: calc(100vh - 120px);
+    padding: 32px 0 64px;
+  }
+
+  .pr-page-header {
+    position: relative;
+    padding: 0 var(--pad) 20px;
+    margin-bottom: 24px;
+  }
+
+  .pr-head-inner {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .pr-back-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid var(--line-2);
+    background: var(--card);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--soft);
+    text-decoration: none;
+    transition: all 0.2s var(--ease-out);
+    flex-shrink: 0;
+  }
+
+  .pr-back-btn:hover {
+    background: var(--hover);
+    color: var(--fg);
+    border-color: var(--fg);
+    transform: translateX(-2px);
+  }
+
+  .back-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .pr-title-column {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .pr-archive-title {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--fg);
+    letter-spacing: -0.02em;
+    margin: 0;
+    line-height: 1.15;
+  }
+
+  .pr-archive-subtitle {
+    font-size: 13px;
+    color: var(--soft);
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+
+  .dashed-header-line {
+    position: absolute;
+    bottom: 0;
+    left: calc(var(--pad) - 8px);
+    right: calc(var(--pad) - 8px);
+    height: 1px;
+    background: var(--line-2);
+    mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+    -webkit-mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+  }
+
+  .corner-dot {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    background: var(--fg);
+    opacity: 0.45;
+    z-index: 10;
+  }
+
+  .corner-dot.left-dot {
+    bottom: 0;
+    left: calc(var(--pad) - 8px);
+    transform: translate(-50%, 50%);
+  }
+
+  .corner-dot.right-dot {
+    bottom: 0;
+    right: calc(var(--pad) - 8px);
+    transform: translate(50%, 50%);
+  }
+
+  /* Controls Section */
+  .pr-controls-section {
+    padding: 0 var(--pad) 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .controls-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .filter-pills-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    background: var(--card);
+    border: 1px solid var(--line-2);
+    color: var(--soft);
+    font: 500 12.5px/1 var(--sans);
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+
+  .filter-pill:hover {
+    background: var(--hover);
+    color: var(--fg);
+    border-color: var(--fg);
+  }
+
+  .filter-pill.active {
+    background: var(--hover);
+    color: var(--fg);
+    border-color: var(--fg);
+    font-weight: 600;
+  }
+
+  .pill-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+
+  .pill-dot.all {
+    background: var(--fg);
+    opacity: 0.8;
+  }
+
+  .pill-dot.purple {
+    background: #a855f7;
+    box-shadow: 0 0 6px rgba(168, 85, 247, 0.5);
+  }
+
+  .pill-dot.green {
+    background: #10b981;
+    box-shadow: 0 0 6px rgba(16, 185, 129, 0.5);
+  }
+
+  .pill-dot.red {
+    background: #f43f5e;
+    box-shadow: 0 0 6px rgba(244, 63, 94, 0.5);
+  }
+
+  .pill-count {
+    font: 600 11px/1 var(--mono);
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: var(--line);
+    color: var(--fg);
+  }
+
+  .search-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    flex: 1;
+    max-width: 360px;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 10px;
+    width: 14px;
+    height: 14px;
+    color: var(--soft);
+    pointer-events: none;
+  }
+
+  .search-input {
+    width: 100%;
+    padding: 7px 12px 7px 32px;
+    border-radius: 6px;
+    background: var(--card);
+    border: 1px solid var(--line-2);
+    color: var(--fg);
+    font: 500 12.5px/1 var(--sans);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .search-input:focus {
+    border-color: var(--fg);
+  }
+
+  .live-sync-banner {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font: 500 11.5px/1 var(--mono);
+    color: var(--soft);
+    padding: 6px 12px;
+    border-radius: 6px;
+    background: var(--hover);
+    border: 1px solid var(--line);
+    width: fit-content;
+  }
+
+  .pulse-indicator {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #10b981;
+    box-shadow: 0 0 6px rgba(16, 185, 129, 0.7);
+    animation: pulse-live 2s infinite ease-in-out;
+  }
+
+  @keyframes pulse-live {
+    0%, 100% { opacity: 0.4; transform: scale(0.9); }
+    50% { opacity: 1; transform: scale(1.2); }
+  }
+
+  /* List Section */
+  .pr-list-section {
+    padding: 0 var(--pad);
+  }
+
+  .pr-archive-card {
+    border-radius: 10px;
+    border: 1px solid var(--line-2);
+    background: var(--card);
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  }
+
+  .pr-items-container {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pr-archive-item {
+    position: relative;
+    transition: background-color 0.18s ease;
+  }
+
+  .pr-archive-item:hover {
+    background: var(--hover);
+  }
+
+  .pr-item-anchor {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 15px 18px;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .pr-top-line {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+
+  .pr-status-indicator {
+    width: 7.5px;
+    height: 7.5px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    transform: translateY(-1px);
+  }
+
+  .pr-status-indicator.merged {
+    background: #a855f7;
+    box-shadow: 0 0 6px rgba(168, 85, 247, 0.5);
+  }
+
+  .pr-status-indicator.open {
+    background: #10b981;
+    box-shadow: 0 0 6px rgba(16, 185, 129, 0.5);
+  }
+
+  .pr-status-indicator.closed {
+    background: #f43f5e;
+    box-shadow: 0 0 6px rgba(244, 63, 94, 0.5);
+  }
+
+  .pr-item-title {
+    font-size: 14.5px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--fg);
+    margin: 0;
+    letter-spacing: -0.01em;
+    flex: 1;
+    transition: color 0.18s;
+  }
+
+  .pr-item-anchor:hover .pr-item-title {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .pr-kind-tag {
+    font: 700 9px/1 var(--mono);
+    padding: 2px 5px;
+    border-radius: 3px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .pr-kind-tag.issue-open {
+    background: rgba(16, 185, 129, 0.12);
+    color: #10b981;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+  }
+
+  .pr-kind-tag.issue-closed {
+    background: rgba(244, 63, 94, 0.12);
+    color: #f43f5e;
+    border: 1px solid rgba(244, 63, 94, 0.3);
+  }
+
+  .pr-item-number {
+    font: 500 11.5px/1 var(--mono);
+    color: var(--soft);
+  }
+
+  .pr-meta-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 17.5px;
+    font: 12px/1 var(--mono);
+    color: var(--muted);
+  }
+
+  .pr-item-repo {
+    color: var(--fg-2);
+  }
+
+  .pr-item-sep {
+    color: var(--line-2);
+  }
+
+  .pr-item-org {
+    color: var(--soft);
+  }
+
+  .pr-state-tag {
+    font: 600 10px/1 var(--mono);
+    padding: 2px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .pr-state-tag.merged {
+    background: rgba(168, 85, 247, 0.12);
+    color: #a855f7;
+    border: 1px solid rgba(168, 85, 247, 0.3);
+  }
+
+  .pr-state-tag.open {
+    background: rgba(16, 185, 129, 0.12);
+    color: #10b981;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+  }
+
+  .pr-state-tag.closed {
+    background: rgba(244, 63, 94, 0.12);
+    color: #f43f5e;
+    border: 1px solid rgba(244, 63, 94, 0.3);
+  }
+
+  .pr-link-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    font: 500 11.5px/1 var(--mono);
+    color: var(--soft);
+    transition: color 0.18s;
+  }
+
+  .pr-item-anchor:hover .pr-link-action {
+    color: var(--fg);
+  }
+
+  .pr-out-icon {
+    width: 11px;
+    height: 11px;
+    transition: transform 0.2s var(--spring);
+  }
+
+  .pr-item-anchor:hover .pr-out-icon {
+    transform: translate(2px, -2px);
+  }
+
+  .pr-item-divider {
+    position: absolute;
+    bottom: 0;
+    left: 18px;
+    right: 18px;
+    height: 1px;
+    background: var(--line);
+    mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+    -webkit-mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+  }
+
+  .pr-empty-state {
+    padding: 48px 24px;
+    text-align: center;
+  }
+
+  .empty-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--fg);
+    margin: 0 0 6px;
+  }
+
+  .empty-sub {
+    font-size: 13px;
+    color: var(--soft);
+    margin: 0;
+  }
+
+  @media (max-width: 640px) {
+    .controls-card {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .search-input-wrap {
+      width: 100%;
+      max-width: none;
+    }
+    .pr-link-action span {
+      display: none;
+    }
+  }
+</style>
