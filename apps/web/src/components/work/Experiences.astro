@@ -1,0 +1,560 @@
+---
+// Experiences.astro - Preview of Experiences on /work#experience with "View All" link to /experience
+import { experiencesData } from "@/data/experiences";
+---
+
+<section class="exp-wrapper" id="experience" aria-label="Experiences">
+  <div class="experiences-section">
+    <div class="exp-heading-box">
+      <h2 class="exp-main-heading">Experiences</h2>
+      <div class="dashed-line" aria-hidden="true"></div>
+    </div>
+
+    <div class="exp-items-list" role="list">
+      {experiencesData.map((item, idx) => (
+        <div class="exp-row-item" id={`work-${item.id}`} data-idx={idx} role="listitem">
+          <!-- Top Row Button (Click to toggle) -->
+          <button
+            type="button"
+            class="exp-row-btn"
+            aria-expanded="false"
+            aria-controls={`work-exp-details-${item.id}`}
+          >
+            <!-- Left: 40px Icon Container -->
+            <div class="exp-icon-outer">
+              <div class="exp-icon-inner">
+                <img
+                  src={item.icon}
+                  alt={item.title}
+                  class="exp-icon-img"
+                  style={item.iconScale ? `transform: scale(${item.iconScale})` : ""}
+                />
+              </div>
+            </div>
+
+            <!-- Middle: Title & Role -->
+            <div class="exp-meta-main">
+              <div class="exp-title-row">
+                <span class="exp-title-text">{item.title}</span>
+              </div>
+              <span class="exp-role-text">{item.role}</span>
+            </div>
+
+            <!-- Right: Dates & Location & Chevron -->
+            <div class="exp-meta-side">
+              <div class="exp-dates-row">
+                <span class="exp-dates-text">{item.dates}</span>
+                <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </div>
+              <span class="exp-location-text">{item.location}</span>
+            </div>
+          </button>
+
+          <!-- Expandable Details Tray -->
+          <div class="exp-tray" id={`work-exp-details-${item.id}`}>
+            <div class="exp-tray-inner">
+              <!-- Metrics row with dashed vertical divider motif -->
+              {item.metrics && item.metrics.length > 0 && (
+                <div class="exp-metrics-grid" aria-label="Key metrics">
+                  {item.metrics.map((m) => (
+                    <div class="metric-cell">
+                      <span class="metric-value">{m.value}</span>
+                      <span class="metric-label">{m.label}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <!-- Bullet Points of Accomplishments -->
+              <ul class="exp-bullets-list">
+                {item.bullets.map((b) => (
+                  <li class="bullet-point">
+                    <span class="bullet-mark" aria-hidden="true">&middot;</span>
+                    <span class="bullet-copy">{b}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <!-- Footer: Tech chips & Link -->
+              <div class="exp-tray-footer">
+                <div class="exp-tech-tags" aria-label="Technologies used">
+                  {item.tech.map((t) => (
+                    <span class="tech-chip">{t}</span>
+                  ))}
+                </div>
+
+                {item.link && (
+                  <a href={item.link} target="_blank" rel="noopener noreferrer" class="exp-link-btn">
+                    <span>{item.linkLabel || "View Details"}</span>
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                      <path d="M4 12L12 4M6 4h6v6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Dashed Divider Line -->
+          <div class="item-dashed-sep" aria-hidden="true"></div>
+        </div>
+      ))}
+    </div>
+
+    <!-- View All Button linking to /experience -->
+    <div class="view-all-wrap">
+      <div class="view-all-dashed-line" aria-hidden="true"></div>
+      <a href="/experience" class="view-all-btn" aria-label="View all experiences and full archive">
+        <span class="view-all-text">View All</span>
+        <svg viewBox="0 0 24 24" class="view-all-icon" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+          <line x1="7" y1="17" x2="17" y2="7"></line>
+          <polyline points="7 7 17 7 17 17"></polyline>
+        </svg>
+      </a>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Progressive accordion interaction for experience items
+  const rows = document.querySelectorAll<HTMLElement>(".exp-row-item");
+
+  rows.forEach((row) => {
+    const btn = row.querySelector<HTMLButtonElement>(".exp-row-btn");
+    const tray = row.querySelector<HTMLElement>(".exp-tray");
+    if (!btn || !tray) return;
+
+    btn.addEventListener("click", () => {
+      const isExpanded = btn.getAttribute("aria-expanded") === "true";
+      btn.setAttribute("aria-expanded", String(!isExpanded));
+      row.classList.toggle("is-open", !isExpanded);
+
+      if (window.sound && typeof window.sound.play === "function") {
+        window.sound.play(!isExpanded ? "open" : "close", { x: window.innerWidth / 2 });
+      }
+    });
+  });
+</script>
+
+<style>
+  .exp-wrapper {
+    padding: 12px 0 24px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .experiences-section {
+    padding: 0 var(--pad);
+  }
+
+  .exp-heading-box {
+    position: relative;
+    padding-bottom: 12px;
+    margin-bottom: 6px;
+  }
+
+  .exp-main-heading {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--fg);
+    margin: 0;
+  }
+
+  .dashed-line {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--line-2);
+    mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+    -webkit-mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+  }
+
+  .exp-items-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .exp-row-item {
+    position: relative;
+    border-radius: 8px;
+    transition: background-color 0.2s;
+  }
+
+  .exp-row-item:hover {
+    background: var(--hover);
+  }
+
+  /* Row button */
+  .exp-row-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 10px;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    color: inherit;
+    font-family: inherit;
+  }
+
+  /* 40px Icon Box */
+  .exp-icon-outer {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    padding: 2px;
+    flex-shrink: 0;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  }
+
+  .exp-icon-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 7px;
+    background: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 2px;
+  }
+
+  .exp-icon-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  /* Meta middle */
+  .exp-meta-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .exp-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .exp-title-text {
+    font-size: 16.5px;
+    font-weight: 700;
+    color: var(--fg);
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+  }
+
+  .exp-role-text {
+    font-size: 14px;
+    color: var(--fg-2);
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Meta side (dates & location) */
+  .exp-meta-side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .exp-dates-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .exp-dates-text {
+    font: 600 13px/1 var(--sans);
+    color: var(--fg);
+    letter-spacing: -0.01em;
+  }
+
+  .chevron-icon {
+    width: 14px;
+    height: 14px;
+    color: var(--soft);
+    transition: transform 0.28s var(--ease-out), color 0.2s;
+  }
+
+  .exp-row-item.is-open .chevron-icon {
+    transform: rotate(180deg);
+    color: var(--fg);
+  }
+
+  .exp-location-text {
+    font: 12px/1 var(--sans);
+    color: var(--soft);
+  }
+
+  /* Expandable Details Tray */
+  .exp-tray {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.38s cubic-bezier(0.33, 1, 0.68, 1);
+  }
+
+  .exp-row-item.is-open .exp-tray {
+    grid-template-rows: 1fr;
+  }
+
+  .exp-tray-inner {
+    overflow: hidden;
+    padding: 0 10px 18px 62px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Metrics Grid with dashed vertical separators */
+  .exp-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-top: 1px dashed var(--line);
+    border-bottom: 1px dashed var(--line);
+    padding: 10px 0;
+    margin-top: 4px;
+  }
+
+  .metric-cell {
+    position: relative;
+    padding: 0 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .metric-cell:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: 1px;
+    background: var(--line-2);
+    mask-image: repeating-linear-gradient(to bottom, black 0, black 1px, transparent 1px, transparent 6px);
+    -webkit-mask-image: repeating-linear-gradient(to bottom, black 0, black 1px, transparent 1px, transparent 6px);
+  }
+
+  .metric-value {
+    font: 700 15px/1.2 var(--mono);
+    color: var(--fg);
+  }
+
+  .metric-label {
+    font: 600 10px/1.2 var(--mono);
+    color: var(--soft);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  /* Bullets List */
+  .exp-bullets-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .bullet-point {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--fg-2);
+  }
+
+  .bullet-mark {
+    font-size: 16px;
+    color: var(--soft);
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  /* Tray Footer */
+  .exp-tray-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding-top: 8px;
+  }
+
+  .exp-tech-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .tech-chip {
+    font: 11px/1.2 var(--mono);
+    color: var(--muted);
+    background: var(--card);
+    border: 1px solid var(--line);
+    padding: 2.5px 7px;
+    border-radius: 4px;
+  }
+
+  .exp-link-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font: 600 11.5px/1 var(--mono);
+    color: var(--fg);
+    text-decoration: none;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--card);
+    border: 1px solid var(--line-2);
+    transition: all 0.2s var(--ease-out);
+  }
+
+  .exp-link-btn svg {
+    width: 12px;
+    height: 12px;
+    transition: transform 0.2s;
+  }
+
+  .exp-link-btn:hover {
+    background: var(--fg);
+    color: var(--bg);
+    border-color: var(--fg);
+  }
+
+  .exp-link-btn:hover svg {
+    transform: translate(2px, -2px);
+  }
+
+  /* Item dashed separator */
+  .item-dashed-sep {
+    height: 1px;
+    background: var(--line);
+    mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+    -webkit-mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+  }
+
+  /* ═══ VIEW ALL BUTTON ROW ═══ */
+  .view-all-wrap {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px 0 8px;
+  }
+
+  .view-all-dashed-line {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--line);
+    mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+    -webkit-mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+  }
+
+  .view-all-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px;
+    border-radius: 6px;
+    background: var(--card);
+    border: 1px solid var(--line-2);
+    color: var(--fg);
+    text-decoration: none;
+    font: 600 13px/1 var(--sans);
+    letter-spacing: -0.01em;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    transition: all 0.22s var(--ease-out);
+  }
+
+  .view-all-btn:hover {
+    background: var(--hover);
+    border-color: var(--fg);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    transform: translateY(-1px);
+  }
+
+  .view-all-icon {
+    width: 14px;
+    height: 14px;
+    color: var(--soft);
+    transition: transform 0.22s var(--spring), color 0.18s;
+  }
+
+  .view-all-btn:hover .view-all-icon {
+    color: var(--fg);
+    transform: translate(2px, -2px);
+  }
+
+  @media (max-width: 680px) {
+    .exp-row-btn {
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .exp-meta-side {
+      width: 100%;
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: center;
+      padding-left: 52px;
+    }
+    .exp-tray-inner {
+      padding-left: 10px;
+    }
+    .exp-metrics-grid {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .metric-cell:nth-child(2)::after {
+      display: none;
+    }
+    .exp-tray-footer {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .exp-link-btn {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .exp-meta-side {
+      padding-left: 0;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+    .exp-metrics-grid {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .metric-cell:not(:last-child)::after {
+      display: none;
+    }
+  }
+</style>
