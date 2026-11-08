@@ -1,0 +1,508 @@
+---
+import { highlightsData } from '@/data/highlights';
+
+// Duplicate array for seamless, gapless infinite auto-scrolling loop
+const marqueeItems = [...highlightsData, ...highlightsData];
+---
+
+<section class="highlights-section" id="highlights" aria-label="Key Highlights and Milestones">
+  <!-- Top full-width dashed line with corner intersection dots -->
+  <div class="hl-top-line" aria-hidden="true"></div>
+  <div class="hl-dot top-left" aria-hidden="true"></div>
+  <div class="hl-dot top-right" aria-hidden="true"></div>
+
+  <div class="hl-heading-box">
+    <div class="hl-head-left">
+      <h2 class="hl-main-heading">Highlights</h2>
+      <span class="hl-badge">Milestones &amp; Recognition</span>
+    </div>
+    <div class="hl-bottom-line" aria-hidden="true"></div>
+    <div class="hl-dot bottom-left" aria-hidden="true"></div>
+    <div class="hl-dot bottom-right" aria-hidden="true"></div>
+  </div>
+
+  <div class="hl-marquee-wrapper" id="hl-wrapper" aria-label="Interactive marquee of achievements">
+    <!-- Left and Right Edge Fade Gradients -->
+    <div class="fade-edge left" aria-hidden="true"></div>
+    <div class="fade-edge right" aria-hidden="true"></div>
+
+    <div class="highlights-track" id="hl-track">
+      {marqueeItems.map((item, idx) => (
+        <article class="hl-card group" data-id={item.id} data-idx={idx}>
+          <!-- Outer subtle double-border frame -->
+          <div class="hl-card-outer-frame" aria-hidden="true"></div>
+
+          <div class="hl-card-inner">
+            <!-- Screenshot Image Container (Height 190px for crisp readability) -->
+            <a href="/highlights" class="hl-img-link" aria-label={`View ${item.title} in archive`}>
+              <div class="hl-image-wrap">
+                <img
+                  src={item.image}
+                  alt={item.title}
+                  class:list={['hl-marquee-img', item.imageFit === 'contain' ? 'fit-contain' : 'fit-cover']}
+                  loading="lazy"
+                />
+              </div>
+            </a>
+
+            <!-- Signature Dashed Divider Line -->
+            <div class="hl-card-dashed-sep" aria-hidden="true"></div>
+
+            <!-- Info Content Section -->
+            <div class="hl-card-info">
+              <div class="hl-info-top">
+                <span class="hl-badge-pill">{item.badge}</span>
+                <div class="hl-info-right">
+                  <span class="hl-period-text">{item.period}</span>
+                  {item.link && (
+                    <a href={item.link} target="_blank" rel="noopener noreferrer" class="hl-link-icon" aria-label={`Visit link for ${item.title}`}>
+                      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M4 12L12 4M6 4h6v6" stroke-linecap="round" stroke-linejoin="round"/>
+                      </svg>
+                    </a>
+                  )}
+                </div>
+              </div>
+
+              <h3 class="hl-card-title">
+                <a href="/highlights" class="hl-title-link">
+                  {item.title}
+                </a>
+              </h3>
+
+              <p class="hl-card-summary">{item.summary}</p>
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+
+  <!-- View All Button -->
+  <div class="view-all-wrap">
+    <div class="view-all-dashed-line" aria-hidden="true"></div>
+    <a href="/highlights" class="view-all-btn" aria-label="View all milestones and credentials in the full archive">
+      <span>View All</span>
+      <svg viewBox="0 0 24 24" class="view-all-icon" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+        <line x1="7" y1="17" x2="17" y2="7"></line>
+        <polyline points="7 7 17 7 17 17"></polyline>
+      </svg>
+    </a>
+  </div>
+</section>
+
+<script>
+  function initHighlightsMarquee() {
+    const track = document.getElementById('hl-track');
+    const wrapper = document.getElementById('hl-wrapper');
+    if (!track) return;
+
+    const pauseMarquee = () => {
+      track.style.animationPlayState = 'paused';
+    };
+
+    const resumeMarquee = () => {
+      track.style.animationPlayState = 'running';
+    };
+
+    track.addEventListener('mouseenter', pauseMarquee);
+    track.addEventListener('mouseleave', resumeMarquee);
+    track.addEventListener('pointerenter', pauseMarquee);
+    track.addEventListener('pointerleave', resumeMarquee);
+
+    const cards = track.querySelectorAll('.hl-card');
+    cards.forEach((card) => {
+      card.addEventListener('mouseenter', pauseMarquee);
+      card.addEventListener('mouseleave', resumeMarquee);
+      card.addEventListener('focusin', pauseMarquee);
+      card.addEventListener('focusout', resumeMarquee);
+    });
+
+    if (wrapper) {
+      wrapper.addEventListener('mouseenter', pauseMarquee);
+      wrapper.addEventListener('mouseleave', resumeMarquee);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initHighlightsMarquee);
+  } else {
+    initHighlightsMarquee();
+  }
+  document.addEventListener('astro:page-load', initHighlightsMarquee);
+</script>
+
+<style>
+  .highlights-section {
+    padding: 24px 0 20px;
+    position: relative;
+  }
+
+  .hl-top-line {
+    position: absolute;
+    top: 0;
+    left: calc(var(--pad) - 8px);
+    right: calc(var(--pad) - 8px);
+    height: 1px;
+    background: var(--line-2);
+    mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+    -webkit-mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+  }
+
+  .hl-dot {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    background: var(--fg);
+    opacity: 0.45;
+    z-index: 10;
+  }
+
+  .hl-dot.top-left {
+    top: 0;
+    left: calc(var(--pad) - 8px);
+    transform: translate(-50%, -50%);
+  }
+
+  .hl-dot.top-right {
+    top: 0;
+    right: calc(var(--pad) - 8px);
+    transform: translate(50%, -50%);
+  }
+
+  /* Header Box */
+  .hl-heading-box {
+    position: relative;
+    padding: 20px var(--pad) 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .hl-head-left {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .hl-main-heading {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--fg);
+    margin: 0;
+  }
+
+  .hl-badge {
+    font: 500 11px/1 var(--mono);
+    color: var(--soft);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .hl-bottom-line {
+    position: absolute;
+    bottom: 0;
+    left: calc(var(--pad) - 8px);
+    right: calc(var(--pad) - 8px);
+    height: 1px;
+    background: var(--line-2);
+    mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+    -webkit-mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+  }
+
+  .hl-dot.bottom-left {
+    bottom: 0;
+    left: calc(var(--pad) - 8px);
+    transform: translate(-50%, 50%);
+  }
+
+  .hl-dot.bottom-right {
+    bottom: 0;
+    right: calc(var(--pad) - 8px);
+    transform: translate(50%, 50%);
+  }
+
+  /* Marquee Wrapper with Edge Fades */
+  .hl-marquee-wrapper {
+    position: relative;
+    overflow: hidden;
+    padding: 10px 0 20px;
+    width: 100%;
+  }
+
+  .fade-edge {
+    position: absolute;
+    top: 0;
+    bottom: 20px;
+    width: 48px;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  .fade-edge.left {
+    left: 0;
+    background: linear-gradient(to right, var(--bg), transparent);
+  }
+
+  .fade-edge.right {
+    right: 0;
+    background: linear-gradient(to left, var(--bg), transparent);
+  }
+
+  /* Continuous Auto-Scrolling Track */
+  @keyframes highlights-marquee {
+    0% {
+      transform: translateX(0);
+    }
+    100% {
+      transform: translateX(-50%);
+    }
+  }
+
+  .highlights-track {
+    display: flex;
+    gap: 18px;
+    width: max-content;
+    animation: highlights-marquee 32s linear infinite;
+    will-change: transform;
+    padding: 6px 16px 14px;
+  }
+
+  .hl-marquee-wrapper:hover .highlights-track,
+  .highlights-track:hover,
+  .hl-card:hover {
+    animation-play-state: paused !important;
+  }
+
+  /* Card */
+  .hl-card {
+    flex: 0 0 310px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .hl-card-outer-frame {
+    position: absolute;
+    inset: -4px;
+    border-radius: 10px;
+    border: 1px solid var(--line-2);
+    pointer-events: none;
+    transition: border-color 0.22s var(--ease-out);
+  }
+
+  .hl-card:hover .hl-card-outer-frame {
+    border-color: var(--line);
+  }
+
+  .hl-card-inner {
+    position: relative;
+    border-radius: 7px;
+    border: 1px solid var(--line-2);
+    background: var(--card);
+    overflow: hidden;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: transform 0.22s var(--ease-out), border-color 0.22s var(--ease-out), box-shadow 0.22s var(--ease-out);
+  }
+
+  .hl-card:hover .hl-card-inner {
+    border-color: var(--fg);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    transform: translateY(-2px);
+  }
+
+  :global(html.dark) .hl-card:hover .hl-card-inner {
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  }
+
+  /* Top Image Frame (Height 190px - large and readable) */
+  .hl-img-link {
+    display: block;
+    text-decoration: none;
+  }
+
+  .hl-image-wrap {
+    position: relative;
+    height: 190px;
+    width: 100%;
+    background: var(--hover);
+    overflow: hidden;
+  }
+
+  .hl-marquee-img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    object-position: top;
+    transition: transform 0.4s var(--ease-out);
+  }
+
+  .hl-marquee-img.fit-contain {
+    object-fit: contain;
+    object-position: center;
+    background: var(--bg);
+  }
+
+  .hl-card:hover .hl-marquee-img {
+    transform: scale(1.03);
+  }
+
+  /* Dashed Divider Line */
+  .hl-card-dashed-sep {
+    height: 1px;
+    background: var(--line-2);
+    mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+    -webkit-mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+  }
+
+  /* Info Content Section */
+  .hl-card-info {
+    padding: 12px 14px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    flex-grow: 1;
+    background: var(--card);
+  }
+
+  .hl-info-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .hl-badge-pill {
+    font: 600 10.5px/1 var(--mono);
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--hover);
+    border: 1px solid var(--line-2);
+    color: var(--fg);
+    letter-spacing: 0.02em;
+  }
+
+  .hl-info-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .hl-period-text {
+    font: 500 10.5px/1 var(--mono);
+    color: var(--soft);
+    letter-spacing: 0.02em;
+  }
+
+  .hl-link-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--soft);
+    transition: color 0.18s, transform 0.18s;
+  }
+
+  .hl-link-icon svg {
+    width: 12px;
+    height: 12px;
+  }
+
+  .hl-card:hover .hl-link-icon {
+    color: var(--fg);
+    transform: translate(2px, -2px);
+  }
+
+  .hl-card-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--fg);
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+
+  .hl-title-link {
+    color: inherit;
+    text-decoration: none;
+    transition: color 0.18s;
+  }
+
+  .hl-title-link:hover {
+    text-decoration: underline;
+  }
+
+  .hl-card-summary {
+    font-size: 12px;
+    line-height: 1.48;
+    color: var(--fg-2);
+    margin: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* View All Button */
+  .view-all-wrap {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px 0 8px;
+    margin: 0 var(--pad);
+  }
+
+  .view-all-dashed-line {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--line-2);
+    mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+    -webkit-mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+  }
+
+  .view-all-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 18px;
+    border-radius: 6px;
+    background: var(--card);
+    border: 1px solid var(--line-2);
+    color: var(--fg);
+    text-decoration: none;
+    font: 600 12.5px/1 var(--mono);
+    letter-spacing: -0.01em;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: all 0.22s var(--ease-out);
+  }
+
+  .view-all-btn:hover {
+    background: var(--hover);
+    border-color: var(--fg);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  }
+
+  .view-all-icon {
+    width: 13px;
+    height: 13px;
+    color: var(--soft);
+    transition: transform 0.2s var(--spring), color 0.18s;
+  }
+
+  .view-all-btn:hover .view-all-icon {
+    color: var(--fg);
+    transform: translate(2px, -2px);
+  }
+</style>
