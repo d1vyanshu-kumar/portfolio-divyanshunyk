@@ -1,0 +1,349 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import NavDock from "@/components/nav/NavDock.astro";
+import Footer from "@/components/footer/Footer.astro";
+import { caseStudies } from "@/data/case-studies";
+---
+
+<BaseLayout
+  title="Case Studies · Divyanshu Kumar"
+  description="In-depth architectural case studies on change data capture, bare-metal orchestration, compiler transformations, and event-driven distributed systems."
+  hasBack={true}
+>
+  <NavDock hasBack={true} />
+
+  <main>
+    <section class="page-head">
+      <p class="crumb reveal"><a href="/">Home</a> <span class="crumb-sep">/</span> Case Studies</p>
+      <h1 class="page-title reveal" style="--d:80ms">
+        <span class="line">Systems &amp; Architecture.</span>
+        <span class="line soft">Evidence Over Theater.</span>
+      </h1>
+      <p class="lede reveal" style="--d:160ms">
+        In-depth production engineering write-ups spanning distributed CDC pipelines, bare-metal automation, compiler UI transformations, and event-driven microservices. Every claim backed by benchmarks, constraints, and public code.
+      </p>
+    </section>
+
+    <div class="band" aria-hidden="true"></div>
+
+    <section class="work-section" aria-label="all case studies list">
+      <div class="work-heading-box">
+        <h2 class="work-main-heading">All Case Studies</h2>
+        <div class="dashed-line" aria-hidden="true"></div>
+      </div>
+
+      {caseStudies.map((study, idx) => (
+        <article class="project reveal" data-href={`/work/${study.slug}`} style={`--d:${idx * 70}ms`}>
+          <div class="project-inner">
+            <div class="project-top">
+              <h2 class="project-title">
+                <a href={`/work/${study.slug}`} class="project-main-link" aria-label={`Read case study: ${study.title}`}>
+                  {study.title}
+                </a>
+              </h2>
+              <span class="project-where">{study.org} &middot; {study.period}</span>
+            </div>
+
+            <p class="project-desc">{study.subtitle}</p>
+
+            {study.metrics && study.metrics.length > 0 && (
+              <div class="project-metrics" aria-label="Key benchmarks">
+                {study.metrics.slice(0, 3).map((m) => (
+                  <div class="metric-item">
+                    <span class="metric-val">{m.value}</span>
+                    <span class="metric-lbl">{m.label}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div class="project-bottom">
+              <div class="project-tags" aria-label="technologies">
+                {study.tags.map((tag) => (
+                  <span class="tag-chip">{tag}</span>
+                ))}
+              </div>
+
+              <div class="project-cta-wrap">
+                <span class="read-pill" aria-hidden="true">
+                  <span class="read-pill-text">Read Case Study</span>
+                  <svg class="read-pill-arrow" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M3.333 8h9.334M8.667 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+              </div>
+            </div>
+          </div>
+        </article>
+      ))}
+    </section>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<script>
+  // Progressive enhancement: clicking anywhere on the project card navigates seamlessly
+  document.querySelectorAll<HTMLElement>(".project[data-href]").forEach((card) => {
+    card.addEventListener("click", (e) => {
+      // If user was highlighting text to copy, do not navigate
+      const selection = window.getSelection();
+      if (selection && selection.toString().trim().length > 0) return;
+
+      // If clicked element was already an anchor, native click handles it
+      if ((e.target as HTMLElement).closest("a")) return;
+
+      const href = card.getAttribute("data-href");
+      if (!href) return;
+
+      if (e.metaKey || e.ctrlKey) {
+        window.open(href, "_blank");
+      } else {
+        window.location.href = href;
+      }
+    });
+  });
+</script>
+
+<style>
+  .work-section {
+    padding: 18px 0 32px;
+  }
+
+  .work-heading-box {
+    position: relative;
+    padding: 0 var(--pad) 14px;
+    margin-bottom: 4px;
+  }
+
+  .work-main-heading {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--fg);
+    margin: 0;
+  }
+
+  .dashed-line {
+    position: absolute;
+    bottom: 0;
+    left: var(--pad);
+    right: var(--pad);
+    height: 1px;
+    background: var(--line-2);
+    mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+    -webkit-mask-image: repeating-linear-gradient(to right, black 0, black 1px, transparent 1px, transparent 6px);
+  }
+
+  .project {
+    position: relative;
+    display: block;
+    padding: 28px var(--pad);
+    border-bottom: 1px solid var(--line);
+    border-left: 2px solid transparent;
+    cursor: pointer;
+    transition: background-color 0.22s var(--ease-out), border-color 0.22s var(--ease-out);
+  }
+
+  .project:hover {
+    background: var(--hover);
+    border-left-color: var(--fg);
+  }
+
+  .project-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .project-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .project-title {
+    font-size: 19px;
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: -0.015em;
+    margin: 0;
+  }
+
+  .project-main-link {
+    color: var(--fg);
+    text-decoration: none;
+    transition: color 0.18s ease;
+  }
+
+  /* Stretched link pattern: allows whole card to be clicked natively while keeping clean semantics */
+  .project-main-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    cursor: pointer;
+  }
+
+  .project:hover .project-main-link {
+    color: var(--fg);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1px;
+    text-decoration-color: var(--line-2);
+  }
+
+  .project-where {
+    font: 12px/1 var(--mono);
+    color: var(--soft);
+    white-space: nowrap;
+    letter-spacing: 0.02em;
+  }
+
+  .project-desc {
+    color: var(--fg-2);
+    font-size: 14.5px;
+    line-height: 1.65;
+    margin: 0;
+    max-width: 660px;
+  }
+
+  /* Metric chips row */
+  .project-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 4px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+  }
+
+  .metric-item {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font: 12px/1.4 var(--mono);
+  }
+
+  .metric-val {
+    font-weight: 600;
+    color: var(--fg);
+    letter-spacing: -0.01em;
+  }
+
+  .metric-lbl {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  /* Bottom row: tags and CTA pill */
+  .project-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+  }
+
+  .project-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-width: 480px;
+  }
+
+  .tag-chip {
+    font: 11px/1.3 var(--mono);
+    color: var(--muted);
+    background: var(--card);
+    border: 1px solid var(--line);
+    padding: 3px 8px;
+    border-radius: 4px;
+    letter-spacing: 0.01em;
+    transition: border-color 0.2s, color 0.2s, background-color 0.2s;
+  }
+
+  .project:hover .tag-chip {
+    border-color: var(--line-2);
+    color: var(--fg-2);
+  }
+
+  /* Highlighted Read Case Study Pill */
+  .project-cta-wrap {
+    position: relative;
+    z-index: 2; /* keep interactive visual above stretched link overlay */
+  }
+
+  .read-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px 7px 12px;
+    border-radius: 999px;
+    background: var(--card);
+    border: 1px solid var(--line-2);
+    color: var(--fg-2);
+    font: 500 12px/1 var(--mono);
+    letter-spacing: -0.01em;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    transition: all 0.25s var(--ease-out);
+    pointer-events: none; /* lets clicks fall through naturally to the stretched link */
+  }
+
+  .read-pill-text {
+    position: relative;
+  }
+
+  .read-pill-arrow {
+    width: 14px;
+    height: 14px;
+    transition: transform 0.28s var(--spring), stroke 0.2s;
+  }
+
+  /* When card is hovered, illuminate the pill with senior craft */
+  .project:hover .read-pill {
+    background: var(--fg);
+    color: var(--bg);
+    border-color: var(--fg);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    transform: translateY(-1px);
+  }
+
+  :global(html.dark) .project:hover .read-pill {
+    background: #ededed;
+    color: #0a0a0a;
+    border-color: #ededed;
+    box-shadow: 0 0 20px rgba(237, 237, 237, 0.2);
+  }
+
+  :global(html.warm) .project:hover .read-pill {
+    background: #1f1610;
+    color: #f6f0e4;
+    border-color: #1f1610;
+    box-shadow: 0 3px 12px rgba(31, 22, 16, 0.15);
+  }
+
+  .project:hover .read-pill-arrow {
+    transform: translateX(3px);
+  }
+
+  @media (max-width: 640px) {
+    .project {
+      padding: 22px var(--pad);
+    }
+    .project-title {
+      font-size: 17.5px;
+    }
+    .project-bottom {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .read-pill {
+      align-self: flex-start;
+    }
+  }
+</style>
