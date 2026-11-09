@@ -1,0 +1,170 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import NavDock from "@/components/nav/NavDock.astro";
+import Footer from "@/components/footer/Footer.astro";
+---
+
+<BaseLayout
+  title="Human · Divyanshu Kumar"
+  description="A personal essay about curiosity, breaking hardware, write-ahead logs, and the pile of things I might use someday."
+  hasBack={true}
+>
+  <NavDock hasBack={true} />
+
+  <main>
+    <header class="page-head">
+      <p class="crumb reveal">Personal Essay</p>
+      <h1 class="page-title reveal" style="--d:80ms">
+        <span class="line">Curiosity didn't</span>
+        <span class="line">kill the cat.</span>
+        <span class="line soft">It made me.</span>
+      </h1>
+      <p class="essay-meta reveal" style="--d:200ms">
+        <span>Divyanshu</span>
+        <span class="sep">/</span>
+        <span>Nov 2026</span>
+        <span class="sep">/</span>
+        <span id="word-count">650 words</span>
+        <span class="sep">/</span>
+        <span>3 min read</span>
+        <span class="sep">/</span>
+        <span><i class="timer-dot"></i>here for <span id="live-timer">0:00</span></span>
+      </p>
+    </header>
+
+    <div class="band" aria-hidden="true"></div>
+
+    <article class="essay">
+      <p class="reveal greeting">Hey,</p>
+
+      <p class="reveal">
+        I was always the person who needed to take the machine apart before I believed it worked. Growing up, old electronics, clock radios, and broken hard drives rarely survived in one piece around me. There is still a corner in my room filled with salvaged circuit boards, obsolete cables, and disk platters kept entirely because <em>maybe I'll use this someday</em>. <span class="side-note">Spoiler: The pile is at the bottom &darr;</span>
+      </p>
+
+      <p class="reveal">
+        That same instinct is what pulled me into databases and systems. I wasn't content knowing that an ORM saved a record; I wanted to know where the bytes landed in the write-ahead log, when the OS issued the <code>fsync</code>, and how replica nodes agreed that the write was safe before acknowledging the client.
+      </p>
+
+      <blockquote class="quote-line reveal">
+        I want to know <em>how it fails</em> before I trust how it works.
+      </blockquote>
+
+      <p class="reveal">
+        I overthink. Perfectionism in engineering is a strange curse: It keeps you awake at 2am reading kernel manpages because a latency spike was 15 milliseconds instead of 5, but it also means when production catches fire, your recovery path was already tested three times. <span class="side-note">Yes, I test failovers for fun.</span>
+      </p>
+
+      <p class="reveal">
+        Outside of terminal windows and distributed traces, I love long walks without headphones, strong filter coffee, and deep, quiet conversations about life, philosophy, and where technology is going. I appreciate craft in anything: Woodcarving, typography, mechanical watches, and cleanly written code.
+      </p>
+
+      <blockquote class="quote-line reveal">
+        The best systems are built by people who remember that real humans are at the other end of the wire.
+      </blockquote>
+
+      <p class="reveal">
+        If you've made it this far, thank you truly for reading.<br>
+        This is me, or at least the parts I've uncovered so far.
+      </p>
+
+      <p class="sign reveal">Divyanshu</p>
+    </article>
+  </main>
+
+  <Footer />
+
+  <script is:inline>
+    // Live timer
+    let seconds = 0;
+    const timerEl = document.getElementById("live-timer");
+    if (timerEl) {
+      setInterval(() => {
+        seconds++;
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        timerEl.textContent = `${mins}:${secs < 10 ? "0" : ""}${secs}`;
+      }, 1000);
+    }
+  </script>
+</BaseLayout>
+
+<style>
+  .essay-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin-top: 22px;
+    font: 12px/1.6 var(--mono);
+    color: var(--muted);
+  }
+  .essay-meta .sep { color: var(--line-2); }
+  .timer-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: var(--live);
+    vertical-align: 1px;
+    animation: 1s ease-in-out infinite tick;
+  }
+  @keyframes tick {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .essay {
+    padding: 34px var(--pad) 40px;
+    font-size: 16px;
+    line-height: 1.9;
+    color: var(--fg-2);
+  }
+  .essay > p { position: relative; }
+  .essay > * + * { margin-top: 22px; }
+  .essay em {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 1.1em;
+    color: var(--fg);
+  }
+  .essay .quote-line {
+    margin: 34px 0;
+    font-size: 24px;
+    border-left: 2px solid var(--line-2);
+    padding-left: 18px;
+    font-family: var(--serif);
+    font-style: italic;
+    color: var(--fg);
+  }
+  .greeting {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 30px;
+    line-height: 1.2;
+    color: var(--fg);
+  }
+  .sign {
+    padding-top: 16px;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 28px;
+    color: var(--fg);
+  }
+
+  .side-note {
+    position: absolute;
+    top: 2px;
+    left: calc(100% + var(--pad) + 30px);
+    width: 170px;
+    font: 400 14px/1.35 var(--hand);
+    color: var(--muted);
+    transform: rotate(-2.5deg);
+    transform-origin: left top;
+    transition: color 0.3s ease;
+  }
+  .side-note:hover {
+    color: var(--fg);
+  }
+  @media (max-width: 1199px) {
+    .side-note { display: none; }
+  }
+</style>
