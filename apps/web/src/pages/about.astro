@@ -1,0 +1,130 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import NavDock from "@/components/nav/NavDock.astro";
+import Footer from "@/components/footer/Footer.astro";
+---
+
+<BaseLayout
+  title="About · Divyanshu Kumar"
+  description="About Divyanshu Kumar: A systems & backend engineer in Gurugram, Haryana who cares about distributed consensus, database internals, and why things get built."
+  hasBack={true}
+>
+  <NavDock hasBack={true} />
+
+  <main>
+    <section class="page-head about-head">
+      <p class="crumb reveal"><a href="/">Home</a> <span class="crumb-sep">/</span> About</p>
+      <div class="about-hero-row">
+        <div class="about-hero-text">
+          <h1 class="page-title reveal" style="--d:80ms">
+            <span class="line">About Me.</span>
+            <span class="line soft">Systems, Internals &amp; Why.</span>
+          </h1>
+        </div>
+        <div class="about-avatar-wrap reveal" style="--d:140ms">
+          <div class="avatar">
+            <div class="avatar-frame">
+              <div data-me data-bubble="#avatar-say" aria-label="Divyanshu Kumar headshot portrait"></div>
+            </div>
+            <div class="avatar-say" id="avatar-say"></div>
+          </div>
+        </div>
+      </div>
+      <p class="lede reveal" style="--d:180ms">
+        Backend &amp; distributed systems engineer in Gurugram, Haryana. Obsessed with data durability, replication semantics, and why things get built.
+      </p>
+    </section>
+
+    <div class="band" aria-hidden="true"></div>
+
+    <section class="sec about-page" id="about-prose">
+      <div class="sec-body prose reveal">
+        <p>
+          I'm a backend & systems engineer focusing on distributed systems and databases. I have an annoying obsession with details: How memory is partitioned, whether an async flush is actually fsynced to disk, and what happens when an OS kills a socket ungracefully.
+        </p>
+        <p>
+          I care more about <b>why</b> we're building something than how fast we can glue libraries together.
+        </p>
+        <p>
+          My first real open source contributions started in 2024, diving into large distributed codebases like Debezium, Kubernetes SIGs Headlamp, and nostream relays. That was where I learned real code reviews, RFC specs, backwards compatibility, and the discipline of writing regression tests before proposing an architecture change.
+        </p>
+        <p>
+          In 2025, I was selected for Google Summer of Code with <b>MIT App Inventor</b>, redesigning responsive UI architectures on GWT UiBinder and handling gesture abstractions across touch screens. Working on software used by millions taught me that stability isn't optional; breaking changes hurt real users.
+        </p>
+        <p>
+          In 2026, I completed my second Google Summer of Code with <b>Debezium (Red Hat)</b>, building host-based pipeline deployment for Linux hosts and cloud VMs. I worked across deployment-mode selection, OpenSSH configuration parsing, host reconciliation, Ansible provisioning, and concurrency-safe scheduling.
+        </p>
+        <p>
+          I like being there before anything gets built, figuring out what data durability guarantees we actually need, and if an architecture has a bottleneck, calling it out early. I'd rather ask the hard questions on day one than ship the wrong thing on time.
+        </p>
+      </div>
+    </section>
+
+    <div class="band" aria-hidden="true"></div>
+
+    <!-- ═══ RIGHT NOW SECTION ═══ -->
+    <section class="sec" id="now">
+      <header class="sec-head wide-line reveal">
+        <h2>Right Now</h2>
+        <span class="sec-meta"><span id="now-month"></span></span>
+      </header>
+      <div class="sec-body reveal">
+        <dl class="rows">
+          <div>
+            <dt>Building</dt>
+            <dd>My next full-time software engineering or founding systems role, especially where data infrastructure and operational constraints matter.</dd>
+          </div>
+          <div>
+            <dt>Learning</dt>
+            <dd>LSM-tree compaction strategies, Raft log replication mechanics, and Linux io_uring syscalls.</dd>
+          </div>
+          <div>
+            <dt>Experimenting</dt>
+            <dd>Distributed consensus simulators in Go and memory-efficient WAL indexing.</dd>
+          </div>
+          <div>
+            <dt>Interested in</dt>
+            <dd>Engineering teams building database engines, streaming infrastructure, and high-throughput systems.</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <div class="band" aria-hidden="true"></div>
+
+    <!-- ═══ EDUCATION SECTION ═══ -->
+    <section class="sec" id="education">
+      <header class="sec-head wide-line reveal">
+        <h2>Education</h2>
+      </header>
+      <div class="sec-body reveal">
+        <div class="role-head">
+          <div class="logo logo-full">S</div>
+          <div class="role-title">
+            <h3>Starex University, Gurugram</h3>
+            <p>B.Tech, Computer Science & Engineering</p>
+          </div>
+          <p class="role-when">2023 &ndash; 2027<br>CGPA: 8.34 / 10</p>
+        </div>
+        <div class="prose" style="margin-top:16px">
+          <p>
+            Focused on distributed computing, database systems, and low-level networking. Most of my engineering work has been outside the classroom: 64 authored pull requests, 44 merged, across 31 public repositories.
+          </p>
+          <p>
+            Two consecutive completed Google Summer of Code programmes with Red Hat (Debezium host deployment) and MIT (App Inventor mobile authoring) taught me to work within established architectures and maintainer review.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <Footer />
+
+  <script is:inline>
+    // Update month badge
+    const months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+    const d = new Date();
+    const el = document.getElementById("now-month");
+    if (el) el.textContent = `${months[d.getMonth()]} ${d.getFullYear()}`;
+  </script>
+</BaseLayout>
