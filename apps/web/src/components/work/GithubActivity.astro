@@ -130,89 +130,118 @@ const months = ["Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "
 </section>
 
 <script>
-  // Tooltip interaction
-  const tooltip = document.getElementById("gh-tooltip");
-  const cells = document.querySelectorAll<HTMLElement>(".gh-day-cell[data-date]");
+  function initGithubActivity() {
+    const tooltip = document.getElementById("gh-tooltip");
+    const cells = document.querySelectorAll<HTMLElement>(".gh-day-cell[data-date]");
 
-  function formatDate(iso: string) {
-    const parts = iso.split("-");
-    if (parts.length < 3) return iso;
-    const dt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-    return dt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    function formatDate(iso: string) {
+      const parts = iso.split("-");
+      if (parts.length < 3) return iso;
+      const dt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+      return dt.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    }
+
+    cells.forEach((cell) => {
+      cell.onmouseenter = () => {
+        if (!tooltip) return;
+        const count = cell.getAttribute("data-count") || "0";
+        const date = cell.getAttribute("data-date") || "";
+        const countText = count === "1" ? "1 contribution" : `${count} contributions`;
+        tooltip.textContent = `${countText} on ${formatDate(date)}`;
+        tooltip.classList.add("visible");
+        tooltip.setAttribute("aria-hidden", "false");
+
+        const rect = cell.getBoundingClientRect();
+        const tipRect = tooltip.getBoundingClientRect();
+        const left = rect.left + rect.width / 2 - tipRect.width / 2;
+        const top = rect.top - tipRect.height - 8;
+
+        tooltip.style.left = `${Math.max(12, Math.min(window.innerWidth - tipRect.width - 12, left))}px`;
+        tooltip.style.top = `${top}px`;
+      };
+
+      cell.onmouseleave = () => {
+        if (!tooltip) return;
+        tooltip.classList.remove("visible");
+        tooltip.setAttribute("aria-hidden", "true");
+      };
+    });
+
+    // Multi-tier live sync:
+    // 1. Cloudflare edge endpoint querying GitHub directly with 60s cache
+    // 2. Fallback to public GitHub contribution proxy if edge endpoint is unreachable
+    async function fetchLiveContributions() {
+      const endpoints = [
+        `/api/github-contributions?_t=${Date.now()}`,
+        `https://github-contributions-api.jogruber.de/v4/d1vyanshu-kumar?y=last&_t=${Date.now()}`,
+      ];
+
+      for (const endpoint of endpoints) {
+        try {
+          const res = await fetch(endpoint, { cache: "no-store" });
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (data && data.contributions && Array.isArray(data.contributions)) {
+            return data;
+          }
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    fetchLiveContributions().then((data) => {
+      if (!data) return;
+
+      // 1. Update the total activity counter text
+      const totalCount = data.total?.lastYear;
+      if (typeof totalCount === "number") {
+        const statusEl = document.getElementById("gh-status-text");
+        if (statusEl) {
+          statusEl.textContent = `${totalCount} activities in the last year`;
+        }
+        const gridEl = document.querySelector(".gh-grid");
+        if (gridEl) {
+          gridEl.setAttribute(
+            "aria-label",
+            `GitHub contribution calendar heatmap showing ${totalCount} contributions in the last year`
+          );
+        }
+      }
+
+      // 2. Build a date -> {count, level} lookup from live data
+      const liveMap = new Map();
+      for (const c of data.contributions) {
+        liveMap.set(c.date, { count: c.count, level: c.level });
+      }
+
+      // 3. Re-paint every heatmap cell
+      const dayCells = document.querySelectorAll<HTMLElement>(".gh-day-cell[data-date]");
+      dayCells.forEach((cell) => {
+        const date = cell.getAttribute("data-date");
+        if (!date) return;
+        const live = liveMap.get(date);
+        if (!live) return;
+
+        cell.setAttribute("data-count", String(live.count));
+        cell.setAttribute(
+          "aria-label",
+          `${live.count} contribution${live.count === 1 ? "" : "s"} on ${date}`
+        );
+
+        for (let lvl = 0; lvl <= 4; lvl++) {
+          cell.classList.remove(`lvl-${lvl}`);
+        }
+        cell.classList.add(`lvl-${live.level}`);
+      });
+    });
   }
 
-  cells.forEach((cell) => {
-    cell.addEventListener("mouseenter", (e) => {
-      if (!tooltip) return;
-      const count = cell.getAttribute("data-count") || "0";
-      const date = cell.getAttribute("data-date") || "";
-      const countText = count === "1" ? "1 contribution" : `${count} contributions`;
-      tooltip.textContent = `${countText} on ${formatDate(date)}`;
-      tooltip.classList.add("visible");
-      tooltip.setAttribute("aria-hidden", "false");
-
-      const rect = cell.getBoundingClientRect();
-      const tipRect = tooltip.getBoundingClientRect();
-      const left = rect.left + rect.width / 2 - tipRect.width / 2;
-      const top = rect.top - tipRect.height - 8;
-
-      tooltip.style.left = `${Math.max(12, Math.min(window.innerWidth - tipRect.width - 12, left))}px`;
-      tooltip.style.top = `${top}px`;
-    });
-
-    cell.addEventListener("mouseleave", () => {
-      if (!tooltip) return;
-      tooltip.classList.remove("visible");
-      tooltip.setAttribute("aria-hidden", "true");
-    });
-  });
-
-  // Live refresh: fetches real contribution data and repaints both counter + heatmap grid
-  (function liveSync() {
-    try {
-      fetch("https://github-contributions-api.jogruber.de/v4/d1vyanshu-kumar?y=last")
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
-          if (!data || !data.contributions || !Array.isArray(data.contributions)) return;
-
-          // 1. Update the total activity counter text
-          if (typeof data.total?.lastYear === "number") {
-            const statusEl = document.getElementById("gh-status-text");
-            if (statusEl) {
-              statusEl.textContent = `${data.total.lastYear} activities in the last year`;
-            }
-          }
-
-          // 2. Build a date → {count, level} lookup from live data
-          const liveMap = new Map();
-          for (const c of data.contributions) {
-            liveMap.set(c.date, { count: c.count, level: c.level });
-          }
-
-          // 3. Re-paint every heatmap cell that has a data-date attribute
-          const cells = document.querySelectorAll(".gh-day-cell[data-date]");
-          cells.forEach((cell) => {
-            const date = cell.getAttribute("data-date");
-            if (!date) return;
-            const live = liveMap.get(date);
-            if (!live) return;
-
-            // Update count for tooltip
-            cell.setAttribute("data-count", String(live.count));
-            cell.setAttribute("aria-label", `${live.count} contribution${live.count === 1 ? "" : "s"} on ${date}`);
-
-            // Replace level class: remove lvl-0 through lvl-4, add correct one
-            for (let lvl = 0; lvl <= 4; lvl++) {
-              cell.classList.remove(`lvl-${lvl}`);
-            }
-            cell.classList.add(`lvl-${live.level}`);
-          });
-        })
-        .catch(() => {
-          // Network unavailable — static baked data already shown, nothing to do
-        });
-    } catch (e) {}
-  })();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initGithubActivity);
+  } else {
+    initGithubActivity();
+  }
+  document.addEventListener("astro:page-load", initGithubActivity);
 </script>
 
 <style>
