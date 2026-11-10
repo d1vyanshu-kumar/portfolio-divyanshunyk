@@ -167,21 +167,49 @@ const months = ["Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "
     });
   });
 
-  // Background non-blocking live refresh from GitHub contributions API
+  // Live refresh: fetches real contribution data and repaints both counter + heatmap grid
   (function liveSync() {
     try {
       fetch("https://github-contributions-api.jogruber.de/v4/d1vyanshu-kumar?y=last")
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
-          if (data && data.total && typeof data.total.lastYear === "number") {
+          if (!data || !data.contributions || !Array.isArray(data.contributions)) return;
+
+          // 1. Update the total activity counter text
+          if (typeof data.total?.lastYear === "number") {
             const statusEl = document.getElementById("gh-status-text");
             if (statusEl) {
               statusEl.textContent = `${data.total.lastYear} activities in the last year`;
             }
           }
+
+          // 2. Build a date → {count, level} lookup from live data
+          const liveMap = new Map();
+          for (const c of data.contributions) {
+            liveMap.set(c.date, { count: c.count, level: c.level });
+          }
+
+          // 3. Re-paint every heatmap cell that has a data-date attribute
+          const cells = document.querySelectorAll(".gh-day-cell[data-date]");
+          cells.forEach((cell) => {
+            const date = cell.getAttribute("data-date");
+            if (!date) return;
+            const live = liveMap.get(date);
+            if (!live) return;
+
+            // Update count for tooltip
+            cell.setAttribute("data-count", String(live.count));
+            cell.setAttribute("aria-label", `${live.count} contribution${live.count === 1 ? "" : "s"} on ${date}`);
+
+            // Replace level class: remove lvl-0 through lvl-4, add correct one
+            for (let lvl = 0; lvl <= 4; lvl++) {
+              cell.classList.remove(`lvl-${lvl}`);
+            }
+            cell.classList.add(`lvl-${live.level}`);
+          });
         })
         .catch(() => {
-          // Gracefully retain pre-baked verified seed data without throwing
+          // Network unavailable — static baked data already shown, nothing to do
         });
     } catch (e) {}
   })();
