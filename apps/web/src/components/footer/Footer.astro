@@ -55,7 +55,7 @@
       </p>
       <p class="psst-keys">
         Psst, this is an engineer's site. Press <kbd>r</kbd> for hot reload
-        
+        <span class="footer-swan" role="img" aria-label="swan" title="swan">🦢</span>
       </p>
     </div>
 
@@ -94,7 +94,15 @@
   updateClock();
   setInterval(updateClock, 1000);
   // Swan interaction easter egg
-  
+  const swanEl = document.querySelector(".footer-swan");
+  if (swanEl) {
+    swanEl.addEventListener("click", () => {
+      swanEl.animate([
+        { transform: "translateY(0) rotate(0deg)" },
+        { transform: "translateY(-4px) rotate(-10deg)" },
+        { transform: "translateY(-4px) rotate(10deg)" },
+        { transform: "translateY(0) rotate(0deg)" }
+      ], { duration: 400, easing: "cubic-bezier(0.34, 1.56, 0.64, 1)" });
       if (window.sound) window.sound.play("tick");
     });
   }
