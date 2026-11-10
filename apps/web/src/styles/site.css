@@ -915,7 +915,14 @@ html.warm .me-pupil {
   line-height: 1;
   text-align: center;
 }
-
+.pill-spacer {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+  pointer-events: none;
+  visibility: hidden;
+}
 .pill .go {
   width: 12px;
   height: 12px;
