@@ -24,6 +24,11 @@ jobs:
       - name: Scrape latest GitHub contributions
         run: node scripts/sync-github-contributions.mjs
 
+      - name: Refresh GitHub PR stats
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/fetch-github-data.mjs
+
       - name: Sync Dev.to published articles
         run: node scripts/sync-devto-posts.mjs
 
@@ -35,13 +40,13 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           BLOG_CHANGED="$(git status --porcelain apps/web/src/data/devto-posts.json apps/web/src/data/medium-posts.json)"
-          GH_CHANGED="$(git status --porcelain apps/web/src/data/github-contributions.json)"
+          GH_CHANGED="$(git status --porcelain apps/web/src/data/github-contributions.json apps/web/src/data/github.json)"
           if [ -n "$BLOG_CHANGED" ]; then
             git add apps/web/src/data/devto-posts.json apps/web/src/data/medium-posts.json apps/web/src/data/github-contributions.json
             git commit -m "chore(blog): auto-sync dev.to and medium articles"
             git push
           elif [ -n "$GH_CHANGED" ]; then
-            git add apps/web/src/data/github-contributions.json
+            git add apps/web/src/data/github-contributions.json apps/web/src/data/github.json
             git commit -m "chore(github): sync live contribution history [skip ci]"
             git push
           else

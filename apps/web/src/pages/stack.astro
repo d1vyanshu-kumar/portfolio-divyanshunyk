@@ -50,10 +50,10 @@ const highlights = [
       </header>
 
       <div class="numbers reveal">
-        <div><strong>{githubData.totalPRs}</strong><span>Pull Requests</span></div>
-        <div><strong>{githubData.mergedPRs}</strong><span>Merged</span></div>
-        <div><strong>{githubData.totalRepos}</strong><span>Repositories</span></div>
-        <div><strong>{githubData.totalOrgs}</strong><span>Organizations</span></div>
+        <div><strong id="stat-prs">{githubData.totalPRs}</strong><span>Pull Requests</span></div>
+        <div><strong id="stat-merged">{githubData.mergedPRs}</strong><span>Merged</span></div>
+        <div><strong id="stat-repos">{githubData.totalRepos}</strong><span>Repositories</span></div>
+        <div><strong id="stat-orgs">{githubData.totalOrgs}</strong><span>Organizations</span></div>
       </div>
 
       <section class="stack-section reveal" aria-labelledby="cap-heading">
@@ -93,6 +93,40 @@ const highlights = [
   </main>
   <Footer />
 </BaseLayout>
+
+<script>
+  function initLiveStats() {
+    fetch(`/api/github-stats?_t=${Date.now()}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data || data.error) return;
+
+        const fields = [
+          { id: "stat-prs", key: "totalPRs" },
+          { id: "stat-merged", key: "mergedPRs" },
+          { id: "stat-repos", key: "totalRepos" },
+          { id: "stat-orgs", key: "totalOrgs" },
+        ] as const;
+
+        for (const { id, key } of fields) {
+          const el = document.getElementById(id);
+          if (el && typeof data[key] === "number") {
+            el.textContent = String(data[key]);
+          }
+        }
+      })
+      .catch(() => {
+        // Static fallback already rendered — silently keep it
+      });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initLiveStats);
+  } else {
+    initLiveStats();
+  }
+  document.addEventListener("astro:page-load", initLiveStats);
+</script>
 
 <style>
   .stack-page { max-width: 66rem; }

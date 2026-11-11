@@ -106,9 +106,9 @@ const months = ["Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "
     <!-- Graph Footer with Legend -->
     <div class="gh-footer">
       <div class="gh-quick-stats">
-        <span class="stat-pill"><b>44</b> Merged PRs</span>
+        <span class="stat-pill"><b id="gh-merged-count">44</b> Merged PRs</span>
         <span class="stat-sep">&middot;</span>
-        <span class="stat-pill"><b>14</b> Orgs</span>
+        <span class="stat-pill"><b id="gh-orgs-count">14</b> Orgs</span>
         <span class="stat-sep">&middot;</span>
         <span class="stat-pill"><b>Java &middot; Go &middot; TS</b></span>
       </div>
@@ -234,6 +234,22 @@ const months = ["Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "
         cell.classList.add(`lvl-${live.level}`);
       });
     });
+
+    // Live-sync PR stats and org count for the footer badges
+    fetch(`/api/github-stats?_t=${Date.now()}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((stats) => {
+        if (!stats || stats.error) return;
+        const mergedEl = document.getElementById("gh-merged-count");
+        if (mergedEl && typeof stats.mergedPRs === "number") {
+          mergedEl.textContent = String(stats.mergedPRs);
+        }
+        const orgsEl = document.getElementById("gh-orgs-count");
+        if (orgsEl && typeof stats.totalOrgs === "number") {
+          orgsEl.textContent = String(stats.totalOrgs);
+        }
+      })
+      .catch(() => {});
   }
 
   if (document.readyState === "loading") {

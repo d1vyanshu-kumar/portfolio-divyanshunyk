@@ -86,7 +86,7 @@ async function fetchGitHubData() {
       mergedPRs: mergedPrs.length,
       totalRepos: reposSet.size,
       totalOrgs: orgsSet.size,
-      languages: ["Java", "TypeScript", "JavaScript", "Python", "Go"],
+      languages: ["Java", "TypeScript", "JavaScript", "Go", "Rust"],
       repos: Array.from(reposSet),
       orgs: Array.from(orgsSet).map((name) => ({ name })),
       recentMerged,
