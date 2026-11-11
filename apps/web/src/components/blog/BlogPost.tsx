@@ -372,6 +372,36 @@ function DevToDiscussionSection({
   );
 }
 
+function BackToBlogLink({
+  label = "Back to Blog",
+  className = "",
+}: {
+  label?: string;
+  className?: string;
+}) {
+  return (
+    <a href="/blog" className={`post-back-link ${className}`.trim()}>
+      <svg
+        className="post-back-arrow"
+        viewBox="0 0 24 24"
+        width="15"
+        height="15"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        aria-hidden="true"
+      >
+        <path
+          d="M19 12H5M11 6l-6 6 6 6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      <span>{label}</span>
+    </a>
+  );
+}
+
 export default function BlogPost({
   slug = "",
   initialPost = null,
@@ -444,9 +474,7 @@ export default function BlogPost({
             ? `No published article matched "${resolvedSlug}".`
             : "This post may have been removed or the URL is wrong."}
         </p>
-        <a href="/blog" className="post-back-link">
-          ← Back to Blog
-        </a>
+        <BackToBlogLink />
       </div>
     );
   }
@@ -490,6 +518,14 @@ export default function BlogPost({
 
   return (
     <article className="blog-post-full">
+      <nav className="post-top-nav" aria-label="Blog navigation">
+        <BackToBlogLink />
+        <span className="post-top-crumb">
+          <a href="/blog">blog</a>
+          <span aria-hidden="true">/</span>
+          <span>{cat.label.toLowerCase()}</span>
+        </span>
+      </nav>
       {post.cover_image_url && (
         <div className="post-full-cover">
           <img src={post.cover_image_url} alt={post.title} />
@@ -614,9 +650,7 @@ export default function BlogPost({
           ) : (
             <span />
           )}
-          <a href="/blog" className="post-back-link">
-            ← Back to Blog
-          </a>
+          <BackToBlogLink />
         </div>
 
         {isNativeUuid ? (
@@ -647,6 +681,33 @@ export default function BlogPost({
         ) : null}
 
         <SubscribeBox variant="compact" />
+
+        <nav className="post-bottom-nav" aria-label="End of post navigation">
+          <BackToBlogLink label="Back to all articles" />
+          <button
+            type="button"
+            className="post-back-link post-top-btn"
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          >
+            <svg
+              className="post-top-arrow"
+              viewBox="0 0 24 24"
+              width="14"
+              height="14"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              aria-hidden="true"
+            >
+              <path
+                d="M12 19V5M6 11l6-6 6 6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span>Top</span>
+          </button>
+        </nav>
       </div>
     </article>
   );
