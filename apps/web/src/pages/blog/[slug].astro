@@ -35,6 +35,8 @@ const pageDesc =
 <BaseLayout
   title={pageTitle}
   description={pageDesc}
+  image={post?.cover_image_url || "/og-image.png"}
+  type="article"
   hasBack={true}
 >
   <NavDock hasBack={true} />

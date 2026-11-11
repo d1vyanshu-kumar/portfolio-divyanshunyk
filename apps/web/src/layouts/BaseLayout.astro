@@ -4,16 +4,24 @@ import "@/styles/global.css";
 interface Props {
   title: string;
   description?: string;
+  image?: string;
+  type?: "website" | "article";
   hasBack?: boolean;
 }
 
 const {
   title,
   description = "Divyanshu Kumar is a systems & backend engineer in Gurugram, Haryana working on distributed data, CDC, and storage internals.",
+  image = "/og-image.png",
+  type = "website",
   hasBack = false,
 } = Astro.props;
 
-const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? "https://portfolio-divyanshunyk.pages.dev");
+const siteBase = Astro.site ?? "https://portfolio-divyanshunyk.pages.dev";
+const canonicalURL = new URL(Astro.url.pathname, siteBase);
+const ogImageURL = image.startsWith("http")
+  ? new URL(image)
+  : new URL(image, siteBase);
 ---
 
 <!doctype html>
@@ -23,15 +31,23 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? "https://portfoli
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="author" content="Divyanshu Nayak" />
+    <meta name="author" content="Divyanshu Kumar" />
     <meta name="theme-color" content="#fdfdfc" />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={type} />
+    <meta property="og:site_name" content="Divyanshu Kumar" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalURL.href} />
+    <meta property="og:image" content={ogImageURL.href} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={title} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content="@NykDivyanshu" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageURL.href} />
+    <meta name="twitter:image:alt" content={title} />
     <link rel="canonical" href={canonicalURL.href} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
