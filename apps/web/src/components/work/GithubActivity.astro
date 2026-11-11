@@ -202,106 +202,121 @@ const months = ["Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "
         if (statusEl) {
           statusEl.textContent = `${totalCount} activities in the last year`;
         }
+        const gridEl = document.querySelector(".gh-grid");
+        if (gridEl) {
+          gridEl.setAttribute(
+            "aria-label",
+            `GitHub contribution calendar heatmap showing ${totalCount} contributions in the last year`,
+          );
+        }
       }
 
-      // 2. Rebuild the entire grid from live data so new days always appear
+      // 2. Build a date -> {count, level} lookup from live data
+      const liveMap = new Map<string, { count: number; level: number }>();
+      for (const c of liveDays) {
+        liveMap.set(c.date, { count: c.count, level: c.level });
+      }
+
+      // 3. Repaint every existing heatmap cell with live counts
+      const existingCells = document.querySelectorAll<HTMLElement>(".gh-day-cell[data-date]");
+      const existingDates = new Set<string>();
+
+      existingCells.forEach((cell) => {
+        const date = cell.getAttribute("data-date");
+        if (!date) return;
+        existingDates.add(date);
+        const live = liveMap.get(date);
+        if (!live) return;
+
+        cell.setAttribute("data-count", String(live.count));
+        cell.setAttribute(
+          "aria-label",
+          `${live.count} contribution${live.count === 1 ? "" : "s"} on ${date}`,
+        );
+        for (let lvl = 0; lvl <= 4; lvl++) cell.classList.remove(`lvl-${lvl}`);
+        cell.classList.add(`lvl-${live.level}`);
+      });
+
+      // 4. Inject cells for new dates that don't exist in the static grid
+      //    (e.g., today's date when the static JSON was synced yesterday)
+      const newDays = liveDays.filter((d) => !existingDates.has(d.date));
+      if (newDays.length === 0) return;
+
       const gridEl = document.querySelector(".gh-grid");
       if (!gridEl) return;
 
-      // Group live days into weeks (Sun=0 to Sat=6)
-      const weeks: (typeof liveDays[0] | null)[][] = [];
-      let currentWeek: (typeof liveDays[0] | null)[] = [];
-
-      const firstDate = new Date(`${liveDays[0].date}T00:00:00`);
-      const firstDow = firstDate.getDay();
-      for (let i = 0; i < firstDow; i++) currentWeek.push(null);
-
-      for (const day of liveDays) {
-        currentWeek.push(day);
-        if (currentWeek.length === 7) {
-          weeks.push(currentWeek);
-          currentWeek = [];
-        }
-      }
-      if (currentWeek.length > 0) {
-        while (currentWeek.length < 7) currentWeek.push(null);
-        weeks.push(currentWeek);
-      }
-
-      // Rebuild month labels from the live date range
-      const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-      const seenMonths: string[] = [];
-      let prevMonth = -1;
-      for (const day of liveDays) {
-        const m = parseInt(day.date.split("-")[1], 10) - 1;
-        if (m !== prevMonth) {
-          seenMonths.push(monthNames[m]);
-          prevMonth = m;
-        }
-      }
-
-      const monthsRow = gridEl.parentElement?.querySelector(".gh-months-row");
-      if (monthsRow) {
-        monthsRow.innerHTML = "";
-        for (const label of seenMonths) {
-          const span = document.createElement("span");
-          span.className = "gh-month-label";
-          span.textContent = label;
-          monthsRow.appendChild(span);
-        }
-      }
-
-      // Clear old grid and build new columns
-      gridEl.innerHTML = "";
-      gridEl.setAttribute(
-        "aria-label",
-        `GitHub contribution calendar heatmap showing ${totalCount ?? liveDays.reduce((s, d) => s + d.count, 0)} contributions in the last year`,
-      );
-
-      for (let wIdx = 0; wIdx < weeks.length; wIdx++) {
-        const col = document.createElement("div");
-        col.className = "gh-week-col";
-        col.setAttribute("data-week", String(wIdx));
-
-        for (const day of weeks[wIdx]) {
-          const cell = document.createElement("div");
-          if (!day) {
-            cell.className = "gh-day-cell empty";
-            cell.setAttribute("aria-hidden", "true");
-          } else {
-            cell.className = `gh-day-cell lvl-${day.level}`;
-            cell.setAttribute("data-date", day.date);
-            cell.setAttribute("data-count", String(day.count));
-            cell.setAttribute("tabindex", "0");
-            cell.setAttribute("role", "gridcell");
-            cell.setAttribute(
-              "aria-label",
-              `${day.count} contribution${day.count === 1 ? "" : "s"} on ${day.date}`,
-            );
-
-            // Attach tooltip handlers to the new cell
-            cell.onmouseenter = () => {
-              if (!tooltip) return;
-              const countText = day.count === 1 ? "1 contribution" : `${day.count} contributions`;
-              tooltip.textContent = `${countText} on ${formatDate(day.date)}`;
-              tooltip.classList.add("visible");
-              tooltip.setAttribute("aria-hidden", "false");
-              const rect = cell.getBoundingClientRect();
-              const tipRect = tooltip.getBoundingClientRect();
-              const left = rect.left + rect.width / 2 - tipRect.width / 2;
-              const top = rect.top - tipRect.height - 8;
-              tooltip.style.left = `${Math.max(12, Math.min(window.innerWidth - tipRect.width - 12, left))}px`;
-              tooltip.style.top = `${top}px`;
-            };
-            cell.onmouseleave = () => {
-              if (!tooltip) return;
-              tooltip.classList.remove("visible");
-              tooltip.setAttribute("aria-hidden", "true");
-            };
+      // Copy all Astro scoped attributes from an existing cell so CSS applies
+      const refCell = existingCells[0];
+      const scopeAttrs: { name: string; value: string }[] = [];
+      if (refCell) {
+        for (const attr of Array.from(refCell.attributes)) {
+          if (attr.name.startsWith("data-astro-cid")) {
+            scopeAttrs.push({ name: attr.name, value: attr.value });
           }
-          col.appendChild(cell);
         }
-        gridEl.appendChild(col);
+      }
+      // Also get scope attrs from week columns
+      const refCol = gridEl.querySelector(".gh-week-col");
+      const colScopeAttrs: { name: string; value: string }[] = [];
+      if (refCol) {
+        for (const attr of Array.from(refCol.attributes)) {
+          if (attr.name.startsWith("data-astro-cid")) {
+            colScopeAttrs.push({ name: attr.name, value: attr.value });
+          }
+        }
+      }
+
+      // Find the last week column and its last date to know where to append
+      const weekCols = gridEl.querySelectorAll(".gh-week-col");
+      let lastCol = weekCols[weekCols.length - 1] as HTMLElement | null;
+      let lastColCellCount = lastCol ? lastCol.querySelectorAll(".gh-day-cell").length : 0;
+
+      for (const day of newDays) {
+        // If the last column is full (7 cells), create a new one
+        if (!lastCol || lastColCellCount >= 7) {
+          lastCol = document.createElement("div");
+          lastCol.className = "gh-week-col";
+          lastCol.setAttribute("data-week", String(weekCols.length));
+          for (const sa of colScopeAttrs) lastCol.setAttribute(sa.name, sa.value);
+          gridEl.appendChild(lastCol);
+          lastColCellCount = 0;
+        }
+
+        const cell = document.createElement("div");
+        cell.className = `gh-day-cell lvl-${day.level}`;
+        cell.setAttribute("data-date", day.date);
+        cell.setAttribute("data-count", String(day.count));
+        cell.setAttribute("tabindex", "0");
+        cell.setAttribute("role", "gridcell");
+        cell.setAttribute(
+          "aria-label",
+          `${day.count} contribution${day.count === 1 ? "" : "s"} on ${day.date}`,
+        );
+        // Apply Astro scope attributes so scoped CSS styles this cell
+        for (const sa of scopeAttrs) cell.setAttribute(sa.name, sa.value);
+
+        // Tooltip handlers for the new cell
+        cell.onmouseenter = () => {
+          if (!tooltip) return;
+          const countText = day.count === 1 ? "1 contribution" : `${day.count} contributions`;
+          tooltip.textContent = `${countText} on ${formatDate(day.date)}`;
+          tooltip.classList.add("visible");
+          tooltip.setAttribute("aria-hidden", "false");
+          const rect = cell.getBoundingClientRect();
+          const tipRect = tooltip.getBoundingClientRect();
+          const left = rect.left + rect.width / 2 - tipRect.width / 2;
+          const top = rect.top - tipRect.height - 8;
+          tooltip.style.left = `${Math.max(12, Math.min(window.innerWidth - tipRect.width - 12, left))}px`;
+          tooltip.style.top = `${top}px`;
+        };
+        cell.onmouseleave = () => {
+          if (!tooltip) return;
+          tooltip.classList.remove("visible");
+          tooltip.setAttribute("aria-hidden", "true");
+        };
+
+        lastCol.appendChild(cell);
+        lastColCellCount++;
       }
     });
 
