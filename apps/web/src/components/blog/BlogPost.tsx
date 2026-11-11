@@ -453,7 +453,14 @@ export default function BlogPost({
 
   const cat = CATEGORIES[post.category] || CATEGORIES.lifemode;
   const isNativeUuid = isUuid(post.id);
-  const showDevToBanner = post.platform === "devto" || Boolean(post.external_url);
+  const isMediumOrigin = post.platform === "medium";
+  const isDevToOrigin = post.platform === "devto";
+  const devtoUrl =
+    isDevToOrigin || (!isMediumOrigin && post.external_url?.includes("dev.to"))
+      ? post.external_url
+      : undefined;
+  const mediumUrl = post.medium_url || (isMediumOrigin ? post.external_url : undefined);
+  const showCrossPostBanner = Boolean(devtoUrl || mediumUrl || isDevToOrigin || isMediumOrigin);
 
   const contentHTML = (() => {
     try {
@@ -472,6 +479,13 @@ export default function BlogPost({
     } catch {
       return (post.content as any)?.html || "<p>Could not render content.</p>";
     }
+  })();
+
+  const showExcerptLead = (() => {
+    if (!post.excerpt) return false;
+    const plainContent = contentHTML.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+    const cleanExcerptPrefix = post.excerpt.replace(/\.\.\.$/, "").trim().toLowerCase().slice(0, 48);
+    return !cleanExcerptPrefix || !plainContent.startsWith(cleanExcerptPrefix);
   })();
 
   return (
@@ -504,31 +518,54 @@ export default function BlogPost({
           )}
         </div>
         <h1 className="post-full-title">{post.title}</h1>
-        {post.excerpt && <p className="post-full-excerpt">{post.excerpt}</p>}
+        {showExcerptLead && <p className="post-full-excerpt">{post.excerpt}</p>}
 
-        {showDevToBanner && (
+        {showCrossPostBanner && (
           <div className="devto-banner">
             <div className="devto-banner-left">
-              <span className="devto-badge">
-                {post.platform === "devto" ? "DEV.TO ARTICLE" : "CROSS-POSTED TO DEV.TO"}
+              <span className={isMediumOrigin && !devtoUrl ? "devto-badge medium-badge" : "devto-badge"}>
+                {devtoUrl && mediumUrl
+                  ? "PUBLISHED ON DEV.TO & MEDIUM"
+                  : isMediumOrigin
+                    ? "MEDIUM ARCHIVE STORY"
+                    : isDevToOrigin
+                      ? "DEV.TO ARTICLE"
+                      : "CROSS-POSTED"}
               </span>
               <span className="devto-sync-note">
-                Synced with Dev.to (@d1vyanshukumar) &middot; {post.positive_reactions_count ?? 0} reactions &middot; {post.comments_count ?? 0} comments
+                {devtoUrl
+                  ? `Synced with Dev.to (@d1vyanshukumar) · ${post.positive_reactions_count ?? 0} reactions · ${post.comments_count ?? 0} comments`
+                  : "Originally published on Medium (@kumardivyanshu118)"}
               </span>
             </div>
-            {post.external_url && (
-              <a
-                href={post.external_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="devto-external-btn"
-              >
-                <span>Discuss on Dev.to</span>
-                <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <path d="M4 12L12 4M6 4h6v6" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-              </a>
-            )}
+            <div className="devto-banner-actions">
+              {devtoUrl && (
+                <a
+                  href={devtoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="devto-external-btn"
+                >
+                  <span>Discuss on Dev.to</span>
+                  <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <path d="M4 12L12 4M6 4h6v6" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </a>
+              )}
+              {mediumUrl && (
+                <a
+                  href={mediumUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="devto-external-btn medium-external-btn"
+                >
+                  <span>Read on Medium</span>
+                  <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <path d="M4 12L12 4M6 4h6v6" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                </a>
+              )}
+            </div>
           </div>
         )}
 
@@ -554,9 +591,9 @@ export default function BlogPost({
         <div className="post-full-actions">
           {isNativeUuid ? (
             <LikeButton postId={post.id} />
-          ) : post.external_url ? (
+          ) : devtoUrl ? (
             <a
-              href={post.external_url}
+              href={devtoUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="like-btn"
@@ -564,6 +601,15 @@ export default function BlogPost({
               <span className="like-heart" aria-hidden="true">♥</span>
               <span className="like-count">{post.positive_reactions_count ?? 0}</span>
               <span className="like-label">React on Dev.to ↗</span>
+            </a>
+          ) : mediumUrl ? (
+            <a
+              href={mediumUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="like-btn"
+            >
+              <span className="like-label">Clap & Read on Medium ↗</span>
             </a>
           ) : (
             <span />
@@ -575,13 +621,30 @@ export default function BlogPost({
 
         {isNativeUuid ? (
           <CommentSection postId={post.id} />
-        ) : (
+        ) : devtoUrl || isDevToOrigin ? (
           <DevToDiscussionSection
             articleId={post.devto_id || post.id}
-            externalUrl={post.external_url}
+            externalUrl={devtoUrl}
             commentCount={post.comments_count ?? 0}
           />
-        )}
+        ) : mediumUrl ? (
+          <section className="comment-section">
+            <div className="comment-section-head">
+              <h3 className="comment-section-title">Responses on Medium</h3>
+              <a
+                href={mediumUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="devto-reply-link"
+              >
+                Respond on Medium ↗
+              </a>
+            </div>
+            <p className="comment-loading-note">
+              This historical post is archived from Medium (@kumardivyanshu118). Leave claps or responses directly on the Medium story.
+            </p>
+          </section>
+        ) : null}
 
         <SubscribeBox variant="compact" />
       </div>

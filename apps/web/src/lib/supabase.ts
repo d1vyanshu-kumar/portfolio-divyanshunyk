@@ -1,4 +1,5 @@
 import devtoPostsRaw from "@/data/devto-posts.json";
+import mediumPostsRaw from "@/data/medium-posts.json";
 import { createClient } from "@supabase/supabase-js";
 
 // Ensure safe server-side static rendering across all Node versions
@@ -44,6 +45,7 @@ export interface Post {
   updated_at: string;
   platform?: "native" | "devto" | "medium";
   external_url?: string;
+  medium_url?: string;
   canonical_url?: string;
   positive_reactions_count?: number;
   comments_count?: number;
@@ -298,22 +300,67 @@ export async function getDevToComments(articleId: string): Promise<DevToComment[
   }
 }
 
-function mergePosts(
-  supabasePosts: Post[],
-  bakedDevtoPosts: Post[],
-  liveDevtoPosts: Post[] = [],
-): Post[] {
-  // Combine baked + live Dev.to posts (live wins for fresh metadata/stats, baked preserves full HTML)
-  const devtoById = new Map<string, Post>();
-  for (const bp of bakedDevtoPosts) {
-    devtoById.set(bp.id, bp);
+function normalizeTitleForDedupe(title?: string | null): string {
+  if (!title) return "";
+  return title
+    .replace(/[\u200a\u200b\u202f\u00a0]/g, " ")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+export async function fetchLiveMediumArticles(): Promise<Post[]> {
+  if (typeof window === "undefined") return [];
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2800);
+
+  try {
+    const res = await fetch(`/api/medium-sync?_t=${Date.now()}`, {
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data?.articles) ? (data.articles as Post[]) : [];
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timer);
   }
-  for (const lp of liveDevtoPosts) {
-    const prev = devtoById.get(lp.id);
-    devtoById.set(lp.id, {
+}
+
+export async function fetchLiveMediumArticleBySlug(slug: string): Promise<Post | null> {
+  if (typeof window === "undefined" || !slug) return null;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
+
+  try {
+    const res = await fetch(`/api/medium-sync?slug=${encodeURIComponent(slug)}`, {
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return (data?.post as Post) ?? null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function combineBakedAndLive(bakedPosts: Post[], livePosts: Post[] = []): Post[] {
+  const byId = new Map<string, Post>();
+  for (const bp of bakedPosts) {
+    byId.set(bp.id, bp);
+  }
+  for (const lp of livePosts) {
+    const prev = byId.get(lp.id);
+    byId.set(lp.id, {
       ...prev,
       ...lp,
-      // Keep full baked HTML if summary payload didn't carry HTML
       content:
         lp.content &&
         typeof lp.content === "object" &&
@@ -323,22 +370,35 @@ function mergePosts(
           : prev?.content ?? lp.content ?? {},
     });
   }
+  return Array.from(byId.values());
+}
 
-  const combinedDevto = Array.from(devtoById.values());
+function mergePosts(
+  supabasePosts: Post[],
+  bakedDevtoPosts: Post[],
+  liveDevtoPosts: Post[] = [],
+  bakedMediumPosts: Post[] = [],
+  liveMediumPosts: Post[] = [],
+): Post[] {
+  const combinedDevto = combineBakedAndLive(bakedDevtoPosts, liveDevtoPosts);
+  const combinedMedium = combineBakedAndLive(bakedMediumPosts, liveMediumPosts);
+
   const bySlug = new Map<string, Post>();
   const byTitle = new Map<string, string>();
 
   for (const sp of supabasePosts) {
     bySlug.set(sp.slug, sp);
-    if (sp.title) byTitle.set(sp.title.trim().toLowerCase(), sp.slug);
+    const norm = normalizeTitleForDedupe(sp.title);
+    if (norm) byTitle.set(norm, sp.slug);
   }
 
   for (const dp of combinedDevto) {
     const canonicalSlug = extractPortfolioSlugFromCanonical(dp.canonical_url);
+    const norm = normalizeTitleForDedupe(dp.title);
     const matchedSlug =
       (bySlug.has(dp.slug) && dp.slug) ||
       (canonicalSlug && bySlug.has(canonicalSlug) && canonicalSlug) ||
-      (dp.title && byTitle.get(dp.title.trim().toLowerCase())) ||
+      (norm && byTitle.get(norm)) ||
       null;
 
     if (matchedSlug) {
@@ -353,14 +413,44 @@ function mergePosts(
       });
     } else {
       bySlug.set(dp.slug, dp);
+      if (norm) byTitle.set(norm, dp.slug);
     }
   }
+
+  for (const mp of combinedMedium) {
+    const canonicalSlug = extractPortfolioSlugFromCanonical(mp.canonical_url);
+    const norm = normalizeTitleForDedupe(mp.title);
+    const matchedSlug =
+      (bySlug.has(mp.slug) && mp.slug) ||
+      (canonicalSlug && bySlug.has(canonicalSlug) && canonicalSlug) ||
+      (norm && byTitle.get(norm)) ||
+      null;
+
+    if (matchedSlug) {
+      const existing = bySlug.get(matchedSlug)!;
+      bySlug.set(matchedSlug, {
+        ...existing,
+        medium_url: existing.medium_url || mp.external_url,
+        tags: existing.tags?.length ? existing.tags : mp.tags,
+      });
+    } else {
+      bySlug.set(mp.slug, {
+        ...mp,
+        medium_url: mp.external_url,
+      });
+      if (norm) byTitle.set(norm, mp.slug);
+    }
+  }
+
+  const platformRank = (p: Post) =>
+    p.platform === "medium" ? 2 : p.platform === "devto" ? 1 : 0;
 
   const merged = Array.from(bySlug.values());
   merged.sort((a, b) => {
     const da = a.published_at ? new Date(a.published_at).getTime() : 0;
     const db = b.published_at ? new Date(b.published_at).getTime() : 0;
-    return db - da;
+    if (db !== da) return db - da;
+    return platformRank(a) - platformRank(b);
   });
 
   return merged;
@@ -387,13 +477,21 @@ export async function getPublishedPosts(category?: Category): Promise<Post[]> {
     return Promise.race([queryTask, timeout]);
   })();
 
-  const [supabasePosts, liveDevtoPosts] = await Promise.all([
+  const [supabasePosts, liveDevtoPosts, liveMediumPosts] = await Promise.all([
     supabasePromise,
     typeof window !== "undefined" ? fetchLiveDevToArticles() : Promise.resolve([]),
+    typeof window !== "undefined" ? fetchLiveMediumArticles() : Promise.resolve([]),
   ]);
 
   const bakedDevto = (devtoPostsRaw as unknown as Post[]).filter((p) => p.is_published);
-  const merged = mergePosts(supabasePosts, bakedDevto, liveDevtoPosts);
+  const bakedMedium = (mediumPostsRaw as unknown as Post[]).filter((p) => p.is_published);
+  const merged = mergePosts(
+    supabasePosts,
+    bakedDevto,
+    liveDevtoPosts,
+    bakedMedium,
+    liveMediumPosts,
+  );
 
   return merged.filter((p) => {
     if (!p.is_published) return false;
@@ -417,30 +515,69 @@ export async function getPostBySlug(slug: string): Promise<Post | null> {
     console.warn("Could not load post by slug from Supabase:", err);
   }
 
-  const bakedMatch = (devtoPostsRaw as unknown as Post[]).find((p) => p.slug === slug);
+  const bakedDevto = (devtoPostsRaw as unknown as Post[]).find((p) => p.slug === slug);
+  const bakedMedium = (mediumPostsRaw as unknown as Post[]).find((p) => p.slug === slug);
 
-  // If browser runtime, check live Dev.to for either brand-new slugs OR fresh edits/counts
+  // If browser runtime, check live Dev.to or Medium for brand-new slugs or updated counts
   if (typeof window !== "undefined") {
-    const liveMatch = await fetchLiveDevToArticleBySlug(slug);
-    if (liveMatch) {
-      if (bakedMatch) {
-        return {
-          ...bakedMatch,
-          ...liveMatch,
-          content:
-            liveMatch.content &&
-            typeof liveMatch.content === "object" &&
-            typeof (liveMatch.content as any).html === "string" &&
-            (liveMatch.content as any).html.length > 0
-              ? liveMatch.content
-              : bakedMatch.content,
-        };
-      }
-      return liveMatch;
+    const [liveDevto, liveMedium] = await Promise.all([
+      bakedMedium ? Promise.resolve(null) : fetchLiveDevToArticleBySlug(slug),
+      bakedDevto ? Promise.resolve(null) : fetchLiveMediumArticleBySlug(slug),
+    ]);
+
+    if (liveDevto || bakedDevto) {
+      const base = bakedDevto ?? liveDevto!;
+      const merged = liveDevto
+        ? {
+            ...base,
+            ...liveDevto,
+            content:
+              liveDevto.content &&
+              typeof liveDevto.content === "object" &&
+              typeof (liveDevto.content as any).html === "string" &&
+              (liveDevto.content as any).html.length > 0
+                ? liveDevto.content
+                : base.content,
+          }
+        : base;
+
+      const matchingMed = (mediumPostsRaw as unknown as Post[]).find(
+        (m) => normalizeTitleForDedupe(m.title) === normalizeTitleForDedupe(merged.title),
+      );
+      return matchingMed
+        ? { ...merged, medium_url: matchingMed.external_url }
+        : merged;
+    }
+
+    if (liveMedium || bakedMedium) {
+      const base = bakedMedium ?? liveMedium!;
+      return liveMedium
+        ? {
+            ...base,
+            ...liveMedium,
+            medium_url: liveMedium.external_url || base.external_url,
+            content:
+              liveMedium.content &&
+              typeof liveMedium.content === "object" &&
+              typeof (liveMedium.content as any).html === "string" &&
+              (liveMedium.content as any).html.length > 0
+                ? liveMedium.content
+                : base.content,
+          }
+        : { ...base, medium_url: base.external_url };
     }
   }
 
-  return bakedMatch ?? null;
+  if (bakedDevto) {
+    const matchingMed = (mediumPostsRaw as unknown as Post[]).find(
+      (m) => normalizeTitleForDedupe(m.title) === normalizeTitleForDedupe(bakedDevto.title),
+    );
+    return matchingMed
+      ? { ...bakedDevto, medium_url: matchingMed.external_url }
+      : bakedDevto;
+  }
+
+  return bakedMedium ? { ...bakedMedium, medium_url: bakedMedium.external_url } : null;
 }
 
 export async function getPostImages(postId: string): Promise<PostImage[]> {
@@ -545,7 +682,7 @@ export async function addComment(
 
 export async function getAllPosts(): Promise<Post[]> {
   let supabasePosts: Post[] = [];
-  const [sbResult, liveDevto] = await Promise.all([
+  const [sbResult, liveDevto, liveMedium] = await Promise.all([
     (async () => {
       try {
         const { data, error } = await supabase
@@ -559,6 +696,7 @@ export async function getAllPosts(): Promise<Post[]> {
       return [];
     })(),
     typeof window !== "undefined" ? fetchLiveDevToArticles() : Promise.resolve([]),
+    typeof window !== "undefined" ? fetchLiveMediumArticles() : Promise.resolve([]),
   ]);
   supabasePosts = sbResult;
 
@@ -566,6 +704,8 @@ export async function getAllPosts(): Promise<Post[]> {
     supabasePosts,
     devtoPostsRaw as unknown as Post[],
     liveDevto,
+    mediumPostsRaw as unknown as Post[],
+    liveMedium,
   );
 }
 

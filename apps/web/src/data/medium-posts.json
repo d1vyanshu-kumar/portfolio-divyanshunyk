@@ -1,0 +1,272 @@
+[
+  {
+    "id": "medium-41aec6afa575",
+    "title": "GSoC Progress (Weeks 1–4) at MIT App Inventor — Building a Responsive GWT Interface",
+    "slug": "gsoc-progress-weeks-1-4-at-mit-app-inventor-building-a-responsive-gwt-interface-41aec6afa575",
+    "category": "lifemode",
+    "excerpt": "So far, GSoC has been an incredibly rewarding journey. Building mobile‑friendly UIs with GWT UiBinder and Java has pushed me to solve real‑world challenges , and...",
+    "content": {
+      "html": "<p>So far, GSoC has been an incredibly rewarding journey. Building mobile‑friendly UIs with GWT UiBinder and Java has pushed me to solve real‑world challenges , and every obstacle has taught me something new. In this post, I’ll share my progress through Week 4 and the key lessons I’ve learned along the way.</p><h3>Week 1: Planning &amp; Mentor Review</h3><p>During the first week, I dove into the existing codebase to understand its structure and began envisioning how the mobile UI components would connect. I sketched out my implementation plan and discussed it in detail with my mentor, outlining the key integration points and data flows. Although this period coincided with my semester exams (so I couldn’t code as much as I’d hoped), I came away with a clear roadmap for building and wiring up the mobile interface.</p><h3>Week 2: Building a Standalone Mobile UI with GWT &amp; UiBinder</h3><p>This week, I began building a standalone mobile UI module from the ground up instead of retrofitting the existing desktop code with media queries — an approach that often leads to cluttered styles and unintended breakages. By leveraging GWT and UiBinder (the same stack behind MIT App Inventor), we write type‑safe Java that compiles to optimised JavaScript, enjoy robust IDE support and compile‑time checks, and define our layouts declaratively in XML for a clean separation of structure and behaviour. This lets us reuse the desktop’s core business logic without touching its styles, avoid the cross‑browser quirks common in pure JavaScript frameworks, and benefit from GWT‑RPC’s efficient client–server communication and strong unit‑testing tools. In doing so, we achieve a maintainable, scalable codebase with clear separation of concerns — desktop versus mobile — and a mentor‑approved foundation for a robust mobile interface.</p><h3>Challenges</h3><p>Breakpoint-Driven Desktop‑to‑Mobile Interface Swap</p><blockquote><em>In our GWT app, we define a numeric breakpoint — say, </em><strong><em>768px</em></strong><em> — that separates desktop from mobile. On initial load, we call</em></blockquote><blockquote><em>int width = Window.getClientWidth();</em></blockquote><blockquote><em>to read the current viewport width. If </em><em>width &lt; BREAKPOINT, we inject our </em><strong><em>mobile CSS bundle</em></strong><em> (for example, </em><em>mobileStyles.ensureInjected()), which swaps in touch‑friendly layouts and hides desktop‑only elements. Otherwise, we keep the default desktop styles.</em></blockquote><blockquote><em>To handle user‑driven resizes — when someone drags the browser window or rotates their device — we register a resize handler:</em></blockquote><blockquote><em>Window.addResizeHandler(event -&gt; { int newWidth = event.getWidth(); if (newWidth &lt; BREAKPOINT) { mobileStyles.ensureInjected(); } else { desktopStyles.ensureInjected(); } });</em></blockquote><blockquote><em>This listener means we don’t just detect the breakpoint once; we continuously watch for the window crossing that threshold, dynamically swapping style bundles as needed.</em></blockquote><blockquote><strong><em>Why this matters:</em></strong></blockquote><ul><li><strong>getClientWidth()</strong> gives a one‑time measurement on load, ensuring your UI starts in the right mode.</li><li><strong>addResizeHandler()</strong> lets you react to changes—critical for desktop users who resize or tablets that rotate.</li><li><strong>CSS bundles</strong> in GWT let you package and inject only the rules you need (mobile vs. desktop), keeping your CSS lean and avoiding messy overrides in a single stylesheet.</li></ul><blockquote><em>Together, these APIs provide a type‑safe, maintainable way to implement true adaptive behaviour — rather than bolting on media queries to an existing stylesheet, you cleanly separate and inject the appropriate styles at runtime.</em></blockquote><h3>Week 3: Begin TopToolbar and TopPanel Development Following Successful Mobile Interface Binding</h3><p>This week, I began developing the TopPanel — specifically the TopToolbar — after successfully binding our mobile interface. Inheriting all of the desktop styles initially prevented any toolbar changes from appearing on mobile; instead, the app continued to render the parent‑class TopPanel.</p><p>During troubleshooting, my mentor, Susan, guided me to a second culprit in the build menu configuration: if the buildDropDown items aren’t explicitly defined, the template silently falls back to the Classic layout. To work around this, she suggested mirroring those menu entries in the mobile menu (and simply hiding the original build menu) so the template can load correctly.</p><p>Digging deeper, we found the underlying XML parsers enforce a strict mapping between custom tags and Java classes. These parsers handle our drop‑down buttons without extra Java or CSS, but they’re not very feature‑rich — labels aren’t even supported yet. Although we could refine them later, ensuring every inherited component tag appears in UiBinder was enough to restore the mobile styling for now.</p><p>Although the popup‑based approach I initially built might still work, Susan and I opted for a single menu built on our existing framework to guarantee stability. Solving these nested inheritance and parser quirks taught me a valuable lesson about GWT’s markup requirements and reinforced the importance of aligning UiBinder XML with component hierarchies. Despite the week’s frustrations, Week 3 turned into a highly educational deep dive into GWT’s theming and templating mechanics.</p><h3>Week 4: Implementing Hamburger Menu &amp; PopupPanel via DisclosurePanel</h3><p>This week’s focus was on replacing our dropdown build menu with a responsive hamburger menu. When tapped, it now opens a PopupPanel containing the full menu and submenus, structured with GWT’s DisclosurePanel.</p><p>A DisclosurePanel provides a collapsible header and content area that expands when clicked—perfect for nested submenus. Within our mobile UI, each header acts as a section title (e.g., Build, Settings), and the content panel holds related submenu items.</p><p><strong>Why I chose DisclosurePanel + PopupPanel:</strong></p><ul><li>PopupPanel overlays the rest of the UI and supports auto-hide behaviour and backdrop glass.</li><li>DisclosurePanel nested inside the popup lets users expand and collapse sub-categories smoothly.</li></ul><p><strong>Implementation summary:</strong></p><ul><li>Tapping the hamburger icon opens a vertical menu panel within a PopupPanel, positioned just next to the icon.</li><li>Inside the PopupPanel’s UiBinder template, each menu section is wrapped in a &lt;g:DisclosurePanel&gt;, allowing GWT to link these sections to corresponding Java event handlers.</li><li>Here’s an example of the UiBinder markup:</li></ul><pre>&lt;ai:DropDownButton name=&quot;Settings&quot;<br>                   styleName=&quot;ode-TopPanelButton&quot;<br>                   ui:field=&quot;settingsDropDown&quot;<br>                   align=&quot;left&quot;<br>                   icon=&quot;menu&quot;<br>                   caption=&quot;{messages.menuButton}&quot;&gt;<br>&lt;/ai:DropDownButton&gt;</pre><pre>&lt;g:VerticalPanel ui:field=&quot;menuContent&quot; visible=&quot;false&quot; spacing=&quot;10&quot;&gt;<br>  &lt;!-- Projects Section --&gt;<br>  &lt;g:DisclosurePanel&gt;<br>    &lt;g:header styleName=&quot;mobile-SectionHeader&quot;&gt;Projects&lt;/g:header&gt;<br>    &lt;g:VerticalPanel styleName=&quot;mobile-SectionPanel&quot;&gt;<br>      &lt;g:Button ui:field=&quot;myProjectsButton&quot;<br>                text=&quot;{messages.projectMenuItem}&quot;<br>                visible=&quot;false&quot;/&gt;<br>      &lt;g:Button ui:field=&quot;newButton&quot;<br>                text=&quot;{messages.newProjectMenuItem}&quot;<br>                visible=&quot;{hasWriteAccess}&quot;/&gt;<br>      &lt;g:Button ui:field=&quot;importProjectButton&quot;<br>                text=&quot;{messages.importProjectMenuItem}&quot;<br>                visible=&quot;false&quot;/&gt;</pre><pre> &lt;!-- Other subMenu Items here --&gt;</pre><pre>    &lt;/g:VerticalPanel&gt;<br>  &lt;/g:DisclosurePanel&gt;</pre><pre>  &lt;!-- Additional sections here --&gt;<br>&lt;/g:VerticalPanel&gt;</pre><pre>settingsDropDown.addClickHandler(new ClickHandler() {<br>      @Override<br>      public void onClick(ClickEvent event) {<br>        LOG.warning(&quot;Hamburger menu clicked&quot;);<br>        menuPopup.setWidget(menuContent);<br>        menuPopup.center();<br>        menuContent.setVisible(true);<br>      }<br>    });</pre><p><strong>What changed and why it works:</strong></p><ul><li>Clarified that the vertical menu is shown inside a PopupPanel when the hamburger is tapped.</li><li>Specified that each section uses DisclosurePanel to enable collapsible behavior and backend event handling.</li><li>Improved markup readability by aligning attributes and showing how GWT binds UI to Java logic.</li></ul><p><strong>Resources I relied on this week:</strong></p><ul><li><a href=\"https://www.gwtproject.org/javadoc/latest/com/google/gwt/user/client/ui/DisclosurePanel.html\">GWT Javadoc for </a><a href=\"https://www.gwtproject.org/javadoc/latest/com/google/gwt/user/client/ui/DisclosurePanel.html\">DisclosurePanel usage, constructor options, and CSS styling</a>.</li></ul><p>Week 4 delivered not just a functional hamburger menu, but also strengthened my understanding of GWT’s composable widgets. It’s been a gratifying step toward a more intuitive mobile experience.</p><p>Here is my Pr Link:</p><p><a href=\"https://github.com/mit-cml/appinventor-sources/pull/3491\">https://github.com/mit-cml/appinventor-sources/pull/3491</a></p><p><strong>Thank you for reading to the end!</strong> I hope you found this post insightful and full of useful takeaways. I’ll be back soon with Week 5’s update — so stay tuned. Until then, keep coding and keep exploring!</p>"
+    },
+    "cover_image_url": "https://cdn-images-1.medium.com/max/1024/1*-CIxWhsmrd3WS8LjVOvogA.png",
+    "published_at": "2025-06-29T20:07:47.000Z",
+    "is_published": true,
+    "read_time_minutes": 6,
+    "created_at": "2025-06-29T20:07:47.000Z",
+    "updated_at": "2025-06-29T20:07:47.945Z",
+    "platform": "medium",
+    "external_url": "https://medium.com/@kumardivyanshu118/gsoc-progress-weeks-1-4-at-mit-app-inventor-building-a-responsive-gwt-interface-41aec6afa575",
+    "canonical_url": "https://medium.com/@kumardivyanshu118/gsoc-progress-weeks-1-4-at-mit-app-inventor-building-a-responsive-gwt-interface-41aec6afa575",
+    "positive_reactions_count": 0,
+    "comments_count": 0,
+    "tags": []
+  },
+  {
+    "id": "medium-01964af1b86a",
+    "title": "Day 21 of my GSOC preparation",
+    "slug": "day-21-of-my-gsoc-preparation-01964af1b86a",
+    "category": "setgoals",
+    "excerpt": "Today marks the 21st day of my GSOC preparation with OpenWisp and Sugarizer. This learning journey has been an incredible experience so far, and I have gained a w...",
+    "content": {
+      "html": "<p>Today marks the 21st day of my GSOC preparation with OpenWisp and Sugarizer. This learning journey has been an incredible experience so far, and I have gained a wealth of knowledge. In particular, I have been working on building a Sugarizer VueJS app, which was on the idea list of SugarLabs. My goal is to complete at least half of the project by February 21.</p><figure><img alt=\"\" src=\"https://cdn-images-1.medium.com/max/1000/1*d-cCIIOfutaTLbUcWqv2vA.png\" /></figure><p>In parallel with my work on Sugarizer, I am also involved in the OpenWisp project. Recently, I submitted a pull request that unfortunately failed the QA check due to a failed test case. Fortunately, with the help of my mentor from the community, Pandafy, I was able to identify and resolve the issue.</p><p>Overall, my experience with GSOC has been a challenging but rewarding journey so far. I am grateful for the support and guidance of my mentors and community members. I am eager to continue developing my skills and working on exciting projects in the future.</p><p>Thank you all for your time!</p>"
+    },
+    "cover_image_url": "https://cdn-images-1.medium.com/max/1000/1*d-cCIIOfutaTLbUcWqv2vA.png",
+    "published_at": "2024-02-13T17:51:59.000Z",
+    "is_published": true,
+    "read_time_minutes": 1,
+    "created_at": "2024-02-13T17:51:59.000Z",
+    "updated_at": "2024-02-13T17:51:59.623Z",
+    "platform": "medium",
+    "external_url": "https://medium.com/@kumardivyanshu118/day-21-of-my-gsoc-preparation-01964af1b86a",
+    "canonical_url": "https://medium.com/@kumardivyanshu118/day-21-of-my-gsoc-preparation-01964af1b86a",
+    "positive_reactions_count": 0,
+    "comments_count": 0,
+    "tags": [
+      "sugarizer",
+      "sugar-labs",
+      "openwisp",
+      "open-source",
+      "gsoc"
+    ]
+  },
+  {
+    "id": "medium-b4db696dd6e3",
+    "title": "ay 20 of my GSOC preparation",
+    "slug": "ay-20-of-my-gsoc-preparation-b4db696dd6e3",
+    "category": "setgoals",
+    "excerpt": "Welcome to my blog, where I share my journey of preparing for Google Summer of Code (GSoC), a global program that offers students an opportunity to work on open-s...",
+    "content": {
+      "html": "<p>Welcome to my blog, where I share my journey of preparing for Google Summer of Code (GSoC), a global program that offers students an opportunity to work on open-source projects with mentors. Today, on the 20th day of my preparation, I am excited to share my experience with the Sugarizer project, a leading learning platform for children.</p><figure><img alt=\"\" src=\"https://cdn-images-1.medium.com/max/1000/1*d-cCIIOfutaTLbUcWqv2vA.png\" /></figure><p>Sugarizer is based on the Sugar platform developed for the One Laptop per Child project and includes a set of pedagogic activities that cover various types of work such as reading, writing, exploring, creating, simulating, or playing. My interest in working on this project led me to install it on Docker, a software that allows me to run applications in isolated containers. To become familiar with the basic Docker commands and features, I completed a tutorial which was very helpful for me to understand how Sugarizer works and how to run it locally.</p><figure><img alt=\"\" src=\"https://cdn-images-1.medium.com/max/1024/1*UJ_9dLWjeEpSqa6tuZWETA.png\" /></figure><p>After installing Sugarizer, I connected with the Sugarizer community on Discord where I learned a lot from the developers and mentors who are working on the project. They were very friendly and supportive, and helped me solve the problems that I faced. I also browsed through the issues and pull requests to see what features and bugs are being worked on.</p><p>Going forward, I plan to build and contribute to the Sugarizer project by fixing bugs, adding new features, and improving the documentation. I am excited to be part of this amazing project and to learn from the best. I hope to raise a pull request soon and get feedback from the mentors.</p><p>Thank you for reading my blog and stay tuned for more updates on my GSoC preparation. If you have any questions or comments, feel free to leave them below. See you next time!</p>"
+    },
+    "cover_image_url": "https://cdn-images-1.medium.com/max/1000/1*d-cCIIOfutaTLbUcWqv2vA.png",
+    "published_at": "2024-02-08T19:49:17.000Z",
+    "is_published": true,
+    "read_time_minutes": 2,
+    "created_at": "2024-02-08T19:49:17.000Z",
+    "updated_at": "2024-02-08T19:49:17.825Z",
+    "platform": "medium",
+    "external_url": "https://medium.com/@kumardivyanshu118/ay-20-of-my-gsoc-preparation-b4db696dd6e3",
+    "canonical_url": "https://medium.com/@kumardivyanshu118/ay-20-of-my-gsoc-preparation-b4db696dd6e3",
+    "positive_reactions_count": 0,
+    "comments_count": 0,
+    "tags": [
+      "sugar-labs",
+      "sugarizer",
+      "gsoc",
+      "open-source"
+    ]
+  },
+  {
+    "id": "medium-eee763289a23",
+    "title": "Day 19 of my GSoC preparation",
+    "slug": "day-19-of-my-gsoc-preparation-eee763289a23",
+    "category": "setgoals",
+    "excerpt": "In this blog post, I will share my progress on the project Sugarizer, which is one of the open source projects I am interested in for Google Summer of Code (GSoC)...",
+    "content": {
+      "html": "<p>In this blog post, I will share my progress on the project Sugarizer, which is one of the open source projects I am interested in for Google Summer of Code (GSoC). Sugarizer is a web application that allows users to access the Sugar learning platform from any device. It is based on HTML5 and JavaScript technologies, and can run on any browser.</p><figure><img alt=\"\" src=\"https://cdn-images-1.medium.com/max/1000/1*d-cCIIOfutaTLbUcWqv2vA.png\" /></figure><p>To work on Sugarizer, I first had to install it on Docker, which is a tool that allows developers to create, deploy, and run applications using containers. I had no prior knowledge of Docker, so I had to learn it from scratch. I followed the official documentation and some online tutorials, and learned many things like how to create images, containers, networks, volumes, and how to use docker-compose to manage multiple containers.</p><p>However, I faced one error while trying to run Sugarizer on Docker. The error message was:</p><p>failed to solve: failed to parse stage name &quot;llaske/multiarch-mongodb:&quot;: invalid reference format</p><p>This error indicates that the docker-compose command could not understand the name of the image that I specified in the docker-compose file. This is because the image name has an invalid format, which is not allowed by Docker. I searched online for a solution, and found out that I had to change the line in the docker-compose file that says:</p><p>image: llaske/multiarch-mongodb:</p><p>to</p><p>image: llaske/multiarch-mongodb:latest</p><p>This would tell Docker to use the latest version of the image from the Docker Hub repository. I made this change, but I still encountered the same problem. I was not sure what was causing this error, so I posted it on the Sugarizer community channel and asked for help. I am still waiting for a solution from the mentors or other contributors.</p><p>That’s all I did today. Thank you for reading my blog post. I hope you learned something new from it. If you have any questions or suggestions, please leave a comment below. I will update you on my progress in the next blog post. Stay tuned!</p>"
+    },
+    "cover_image_url": "https://cdn-images-1.medium.com/max/1000/1*d-cCIIOfutaTLbUcWqv2vA.png",
+    "published_at": "2024-02-07T20:15:28.000Z",
+    "is_published": true,
+    "read_time_minutes": 2,
+    "created_at": "2024-02-07T20:15:28.000Z",
+    "updated_at": "2024-02-07T20:15:28.392Z",
+    "platform": "medium",
+    "external_url": "https://medium.com/@kumardivyanshu118/day-19-of-my-gsoc-preparation-eee763289a23",
+    "canonical_url": "https://medium.com/@kumardivyanshu118/day-19-of-my-gsoc-preparation-eee763289a23",
+    "positive_reactions_count": 0,
+    "comments_count": 0,
+    "tags": [
+      "sugar-labs",
+      "techblogger",
+      "open-source",
+      "gsoc"
+    ]
+  },
+  {
+    "id": "medium-a1962d5db92d",
+    "title": "Day 18 of GSoC preparation",
+    "slug": "day-18-of-gsoc-preparation-a1962d5db92d",
+    "category": "setgoals",
+    "excerpt": "Today, I continued working on the issue of Music Blocks, a web-based music programming environment. I tried to solve the issue, but I faced a problem: the Music B...",
+    "content": {
+      "html": "<p>Today, I continued working on the issue of Music Blocks, a web-based music programming environment. I tried to solve the issue, but I faced a problem: the Music Blocks software is too complex for me. I have to read the documentation and the code thoroughly before I can fix the bug. It is challenging, but I am learning a lot from it.</p><p>After that, I switched to another project called Sugarizer, a web-based learning platform for children. I am starting this project from scratch, so I have to learn Vue.js, a JavaScript framework for building user interfaces. I learned the syntax, the components, the directives, and other features of Vue.js. I also installed Vue.js on my local device so that I can work on the project offline.</p><p>I am excited to work on these two projects and improve my skills as a web developer. I hope to contribute to the open-source community and make a positive impact with my code.</p>"
+    },
+    "cover_image_url": "https://cdn-images-1.medium.com/max/1000/1*d-cCIIOfutaTLbUcWqv2vA.png",
+    "published_at": "2024-02-06T09:12:33.000Z",
+    "is_published": true,
+    "read_time_minutes": 1,
+    "created_at": "2024-02-06T09:12:33.000Z",
+    "updated_at": "2024-02-06T09:12:33.029Z",
+    "platform": "medium",
+    "external_url": "https://medium.com/@kumardivyanshu118/day-18-of-gsoc-preparation-a1962d5db92d",
+    "canonical_url": "https://medium.com/@kumardivyanshu118/day-18-of-gsoc-preparation-a1962d5db92d",
+    "positive_reactions_count": 0,
+    "comments_count": 0,
+    "tags": [
+      "sugar-labs",
+      "vuejs",
+      "gsoc",
+      "open-source"
+    ]
+  },
+  {
+    "id": "medium-7636947e8f4a",
+    "title": "Day 17 of my GSOC preparation.",
+    "slug": "day-17-of-my-gsoc-preparation-7636947e8f4a",
+    "category": "setgoals",
+    "excerpt": "Today marks the 17th day of my GSoC preparation journey, and I am happy to say that I made significant progress today. I continued my work on the Music Block and...",
+    "content": {
+      "html": "<p>Today marks the 17th day of my GSoC preparation journey, and I am happy to say that I made significant progress today. I continued my work on the Music Block and Sugrizer projects, which are both fascinating projects that require knowledge of Vue.js. As such, I decided to dedicate some time to learning more about this framework.</p><figure><img alt=\"\" src=\"https://cdn-images-1.medium.com/max/1000/1*d-cCIIOfutaTLbUcWqv2vA.png\" /></figure><p>I must say, Vue.js is an impressive and intuitive framework that makes building interactive web applications an absolute breeze. As I delved deeper into Vue.js, I began to see how it is being utilized in the Sugrizer project.</p><p>After studying the basics of Vue.js, I went ahead and started building my Sugrizer project from scratch. I must say, it was an enjoyable experience, and I am thrilled with the progress I made. The task required me to think critically, but with the excellent documentation of Vue.js, I was able to overcome any obstacles.</p><p>Finally, I took a look at some of the issues related to Music Blocks. This project is equally as exciting as Sugrizer, and I can see why it has gained such a large following. I am looking forward to working on it in the future.</p><p>In summary, day 16 was a productive day for my GSoC preparation journey. My knowledge of Vue.js has significantly improved, and I am looking forward to utilizing this powerful framework in future projects. As always, I will continue to put in the work required to reach my goals.</p>"
+    },
+    "cover_image_url": "https://cdn-images-1.medium.com/max/1000/1*d-cCIIOfutaTLbUcWqv2vA.png",
+    "published_at": "2024-02-04T19:19:21.000Z",
+    "is_published": true,
+    "read_time_minutes": 2,
+    "created_at": "2024-02-04T19:19:21.000Z",
+    "updated_at": "2024-02-04T19:19:21.018Z",
+    "platform": "medium",
+    "external_url": "https://medium.com/@kumardivyanshu118/day-17-of-my-gsoc-preparation-7636947e8f4a",
+    "canonical_url": "https://medium.com/@kumardivyanshu118/day-17-of-my-gsoc-preparation-7636947e8f4a",
+    "positive_reactions_count": 0,
+    "comments_count": 0,
+    "tags": [
+      "sugar-labs",
+      "gsoc",
+      "open-source",
+      "techblogger"
+    ]
+  },
+  {
+    "id": "medium-9c5e10238d32",
+    "title": "Day 16 of my GSoC preparation",
+    "slug": "day-16-of-my-gsoc-preparation-9c5e10238d32",
+    "category": "setgoals",
+    "excerpt": "Hello everyone, today I want to share with you what I did on the 16th day of my Google Summer of Code (GSoC) preparation. GSoC is a program where students can wor...",
+    "content": {
+      "html": "<p>Hello everyone, today I want to share with you what I did on the 16th day of my Google Summer of Code (GSoC) preparation. GSoC is a program where students can work on open-source projects and get paid by Google. I am very excited to participate in this program and learn from the mentors and<br> the community.</p><figure><img alt=\"\" src=\"https://cdn-images-1.medium.com/max/1000/1*d-cCIIOfutaTLbUcWqv2vA.png\" /></figure><h3>OpenWISP WiFi login page</h3><p>The first thing I did today was to work on my previous project, which is the OpenWISP WiFi login page. OpenWISP is a software platform that enables the management of wireless networks. The WiFi login page is the interface that users see when they connect to an OpenWISP network. The issue I had to solve was to change the login with Twitter button to login with X, I managed to change the text and the functionality, and then I committed my changes to my pull request (PR), which I already raised a few days ago. I hope the mentors will review it soon and give me some feedback.</p><h3>Music Blocks and Sugarizer</h3><p>After that, I switched to working on my organization’s project, which is Music Blocks and Sugarizer. Music Blocks is a visual programming language for creating music and sound. Sugarizer is a web application that provides a collection of activities for children to learn and have fun. Both of these projects are part of the Sugar Labs organization, which is one of the organizations that I applied to for GSoC. I really like their mission and vision, which is to provide children with a rich learning environment that fosters creativity, collaboration, and critical thinking.</p><p>I read the documentation of both projects, and I learned how to install and use them. I have to say, the software looks very complex and impressive. There are so many features and options that I can explore and play with. I especially liked the Music Blocks activity, where I can create melodies and rhythms using colourful blocks. It is very intuitive and fun.</p><p>One of the things I noticed is that the Sugarizer project uses Vue.js as the front-end framework. Vue.js is a progressive framework for building user interfaces. I have some basic knowledge of HTML, CSS, and JavaScript, but I have never used Vue.js before. So I decided to start learning Vue.js today. I watched some tutorials and read some articles, and I learned some concepts and techniques, such as single-page transition, bootstrap, v-bind, and v-on. I think Vue.js is very powerful and easy to use, and I look forward to applying it to my project.</p><h3>Conclusion</h3><p>So, that was my day 16 of my GSoC preparation. I think it was a very fantastic day, in which I learned many things and made some progress. I am very happy with what I did, and I hope to continue like this. From the next day, I will start working on some new issues and challenges, and I will keep you updated. Thank you for reading, and stay tuned for more! 😊</p>"
+    },
+    "cover_image_url": "https://cdn-images-1.medium.com/max/1000/1*d-cCIIOfutaTLbUcWqv2vA.png",
+    "published_at": "2024-02-02T20:26:49.000Z",
+    "is_published": true,
+    "read_time_minutes": 3,
+    "created_at": "2024-02-02T20:26:49.000Z",
+    "updated_at": "2024-02-02T20:26:49.851Z",
+    "platform": "medium",
+    "external_url": "https://medium.com/@kumardivyanshu118/day-16-of-my-gsoc-preparation-9c5e10238d32",
+    "canonical_url": "https://medium.com/@kumardivyanshu118/day-16-of-my-gsoc-preparation-9c5e10238d32",
+    "positive_reactions_count": 0,
+    "comments_count": 0,
+    "tags": [
+      "open-source",
+      "openwrt",
+      "openwisp",
+      "vuejs",
+      "sugar-labs"
+    ]
+  },
+  {
+    "id": "medium-fef6d9931efe",
+    "title": "Day 15 0f my GSoC preparation.",
+    "slug": "day-15-0f-my-gsoc-preparation-fef6d9931efe",
+    "category": "setgoals",
+    "excerpt": "Today, I continued working on my project for the Google Summer of Code (GSoC), a program that allows students to contribute to open-source software. I am interest...",
+    "content": {
+      "html": "<p>Today, I continued working on my project for the Google Summer of Code (GSoC), a program that allows students to contribute to open-source software. I am interested in working with OpenWISP, an organization that provides a web interface to a freeradius database and offers features like user self-registration, SMS verification, social login, and more.</p><h2>Solving issue #507 of OpenWISP Radius</h2><p>One of the tasks that I have been working on is solving issue #507 of the OpenWISP Radius repository. This issue is about adding a feature to allow users to change their email address and verify it. I think this is an important feature for user management and security.</p><p>However, I faced some difficulty while solving this issue. I had to modify the models, views, serializers, and tests of the application. I also had to make sure that the email change process was compatible with the existing email verification and social login features. I encountered some errors and bugs along the way, but I tried to debug them and find solutions.</p><p>I have not finished solving this issue yet, but I hope to do so by tomorrow. I have already made a pull request with my current progress and asked for feedback from the mentors and other contributors. I am eager to learn from their suggestions and improve my code quality and functionality.</p><h2>Installing and running Music Blocks</h2><p>Another task that I did today was installing and running Music Blocks, a programming environment for children interested in music and graphics. Music Blocks allows users to create melodies, rhythms, and animations using colourful blocks. I think this is a very creative and fun way to learn coding and music.</p><p>I followed the instructions on the GitHub repository of Music Blocks to install it on my local system. I had to clone the repository, install the dependencies, and run the server. The installation process was smooth and easy, and I did not encounter any problems.</p><p>However, when I ran the server and opened the application in my browser, I found the software to be complex and confusing. There were many blocks and buttons, and I did not know how to use them. I tried to read the guide and the documentation.</p><p>I spent a lot of time trying to figure out how to use Music Blocks, but I did not make much progress. I decided to postpone this task until tomorrow and try to find more resources and examples.</p><h2>Conclusion</h2><p>Today was a productive and challenging day for my GSoC preparation. I learned a lot about OpenWISP Radius and Music Blocks, two of the projects that I am interested in working with. I also faced some difficulties and obstacles, but I did not give up and tried to overcome them. I hope to finish solving the issue #507 of OpenWISP Radius and learn how to use Music Blocks by tomorrow. I am looking forward to continuing my journey and improving my skills and knowledge.</p>"
+    },
+    "cover_image_url": "https://cdn-images-1.medium.com/max/1000/1*d-cCIIOfutaTLbUcWqv2vA.png",
+    "published_at": "2024-01-30T05:45:42.000Z",
+    "is_published": true,
+    "read_time_minutes": 3,
+    "created_at": "2024-01-30T05:45:42.000Z",
+    "updated_at": "2024-01-30T05:45:42.166Z",
+    "platform": "medium",
+    "external_url": "https://medium.com/@kumardivyanshu118/day-15-0f-my-gsoc-preparation-fef6d9931efe",
+    "canonical_url": "https://medium.com/@kumardivyanshu118/day-15-0f-my-gsoc-preparation-fef6d9931efe",
+    "positive_reactions_count": 0,
+    "comments_count": 0,
+    "tags": [
+      "gsoc",
+      "openwisp",
+      "openwrt",
+      "sugar-labs",
+      "open-source"
+    ]
+  },
+  {
+    "id": "medium-290b5229845a",
+    "title": "day 14 0f my GSoC preparation",
+    "slug": "day-14-0f-my-gsoc-preparation-290b5229845a",
+    "category": "setgoals",
+    "excerpt": "Today, I had a productive day working on my GSOC preparation. I focused primarily on resolving server errors in OpenWISP Radius issue #507. Fortunately, after add...",
+    "content": {
+      "html": "<p>Today, I had a productive day working on my GSOC preparation. I focused primarily on resolving server errors in OpenWISP Radius issue #507. Fortunately, after adding new user information like email, name,etc to the server, I did not encounter any server 500 errors as asked into the issue.</p><figure><img alt=\"\" src=\"https://cdn-images-1.medium.com/max/1000/1*d-cCIIOfutaTLbUcWqv2vA.png\" /></figure><p>However, while working on the issue, I had a question regarding a form-filling error that a user was experiencing. To seek a solution, I posted my question on a community channel. Collaborating with the community is one of the key reasons why I love contributing to open-source projects.</p><p>In addition to resolving issues, I also explored new organizations to contribute to, like Sugarlab and OpenStreetMap. These organizations align with my current tech skills such as JS, HTML, CSS, and my newly acquired Python skills including lists, 2D lists, and tuples. Learning Python has been helpful in tackling issues in the OpenWISP project since I know JavaScript.</p><p>Overall, Day 14 of my GSOC preparation turned out to be exciting and productive as I was able to make progress in my project and also explore other opportunities to contribute. I’m excited to see what the coming days have in store for me!</p>"
+    },
+    "cover_image_url": "https://cdn-images-1.medium.com/max/1000/1*d-cCIIOfutaTLbUcWqv2vA.png",
+    "published_at": "2024-01-28T19:09:04.000Z",
+    "is_published": true,
+    "read_time_minutes": 1,
+    "created_at": "2024-01-28T19:09:04.000Z",
+    "updated_at": "2024-01-28T19:09:04.443Z",
+    "platform": "medium",
+    "external_url": "https://medium.com/@kumardivyanshu118/day-14-0f-my-gsoc-preparation-290b5229845a",
+    "canonical_url": "https://medium.com/@kumardivyanshu118/day-14-0f-my-gsoc-preparation-290b5229845a",
+    "positive_reactions_count": 0,
+    "comments_count": 0,
+    "tags": [
+      "openwisp",
+      "gsoc",
+      "sugar-labs",
+      "openwrt",
+      "open-source"
+    ]
+  },
+  {
+    "id": "medium-7ebf77b2a59c",
+    "title": "Day 13 of My GSoC Preparation.",
+    "slug": "day-13-of-my-gsoc-preparation-7ebf77b2a59c",
+    "category": "setgoals",
+    "excerpt": "In this blog post, I will discuss my experience working on a new issue in the OpenWISP Radius project during my 13th day of GSoC preparation. The issue I worked o...",
+    "content": {
+      "html": "<p>In this blog post, I will discuss my experience working on a new issue in the OpenWISP Radius project during my 13th day of GSoC preparation. The issue I worked on involved getting an error message while saving the form. The error message read “server 500 error”. This meant that there was an issue on the server-side, and the user was not properly created.</p><figure><img alt=\"\" src=\"https://cdn-images-1.medium.com/max/1000/1*d-cCIIOfutaTLbUcWqv2vA.png\" /></figure><p>To solve this issue, I first attempted to check the logs of the server to find the root cause of the problem. After analyzing the logs, I discovered that there was a problem with the database connection.</p><p>While working on this issue, I also took the opportunity to learn more about Python, which is the language used in this project. I explored different topics such as string methods, variables, and typecasting. I found this to be very helpful, as it allowed me to understand the project better.</p><p>Overall, working on this issue taught me a lot about problem-solving, debugging, and Python programming. I am grateful for this opportunity and look forward to continuing my work on this project.</p>"
+    },
+    "cover_image_url": "https://cdn-images-1.medium.com/max/1000/1*d-cCIIOfutaTLbUcWqv2vA.png",
+    "published_at": "2024-01-28T06:24:21.000Z",
+    "is_published": true,
+    "read_time_minutes": 1,
+    "created_at": "2024-01-28T06:24:21.000Z",
+    "updated_at": "2024-01-28T06:24:21.090Z",
+    "platform": "medium",
+    "external_url": "https://medium.com/@kumardivyanshu118/day-13-of-my-gsoc-preparation-7ebf77b2a59c",
+    "canonical_url": "https://medium.com/@kumardivyanshu118/day-13-of-my-gsoc-preparation-7ebf77b2a59c",
+    "positive_reactions_count": 0,
+    "comments_count": 0,
+    "tags": [
+      "openwrt",
+      "techblogger",
+      "python-programming",
+      "open-source",
+      "openwisp"
+    ]
+  }
+]

@@ -1224,8 +1224,9 @@ html.dark .post-full-cover {
   font-weight: 500;
 }
 
-/* ─── Dev.to Integration & Badges ─── */
-.platform-pill.devto {
+/* ─── Dev.to & Medium Integration Badges ─── */
+.platform-pill.devto,
+.platform-pill.medium {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1249,6 +1250,20 @@ html.dark .post-full-cover {
 
 html.dark .platform-dot {
   background: #60a5fa;
+}
+
+.platform-dot-medium {
+  background: #047857;
+}
+
+html.dark .platform-dot-medium {
+  background: #34d399;
+}
+
+.post-foot-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .post-meta-reactions {
@@ -1305,7 +1320,7 @@ html.dark .reaction-heart {
   background: var(--card);
 }
 
-/* ─── Dev.to Cross-Post Banner on BlogPost ─── */
+/* ─── Dev.to & Medium Cross-Post Banner on BlogPost ─── */
 .devto-banner {
   margin: 18px 0 24px;
   padding: 14px 18px;
@@ -1325,6 +1340,13 @@ html.dark .reaction-heart {
   gap: 4px;
 }
 
+.devto-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .devto-badge {
   font: 700 10.5px/1 var(--mono);
   letter-spacing: 0.08em;
@@ -1333,6 +1355,14 @@ html.dark .reaction-heart {
 
 html.dark .devto-badge {
   color: #60a5fa;
+}
+
+.medium-badge {
+  color: #047857;
+}
+
+html.dark .medium-badge {
+  color: #34d399;
 }
 
 .devto-sync-note {
@@ -1355,9 +1385,34 @@ html.dark .devto-badge {
   flex: none;
 }
 
+.medium-external-btn {
+  background: transparent;
+  color: var(--fg);
+  border: 1px solid var(--line-2);
+}
+
+.medium-external-btn:hover {
+  border-color: var(--fg);
+}
+
 .devto-external-btn:hover {
   transform: translateY(-1px);
   opacity: 0.92;
+}
+
+.post-full-content.tiptap-content figure {
+  margin: 1.75rem 0;
+}
+
+.post-full-content.tiptap-content figure img {
+  margin: 0 auto;
+}
+
+.post-full-content.tiptap-content figcaption {
+  margin-top: 8px;
+  text-align: center;
+  font: 12px/1.4 var(--mono);
+  color: var(--muted);
 }
 
 /* ─── Post Tags Row ─── */

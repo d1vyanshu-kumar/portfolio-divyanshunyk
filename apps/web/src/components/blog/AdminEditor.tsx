@@ -343,7 +343,6 @@ function EditorPane({ post: initialPost, onSave, onBack }: EditorPaneProps) {
   const [isPublished, setIsPublished] = useState(
     initialPost.is_published ?? false,
   );
-  const [readTime, setReadTime] = useState(initialPost.read_time_minutes ?? 3);
   const [saving, setSaving] = useState(false);
   const [savedId, setSavedId] = useState(isUuid(initialPost.id) ? initialPost.id! : "");
   const [devtoArticleId, setDevtoArticleId] = useState(initialDevtoId);
@@ -354,6 +353,7 @@ function EditorPane({ post: initialPost, onSave, onBack }: EditorPaneProps) {
   const [crossPostDevTo, setCrossPostDevTo] = useState(
     Boolean(initialDevtoId || initialPost.platform === "devto"),
   );
+  const [crossPostMedium, setCrossPostMedium] = useState(false);
   const [devtoTags, setDevtoTags] = useState(() => {
     if (Array.isArray(initialPost.tags) && initialPost.tags.length > 0) {
       return initialPost.tags.slice(0, 4).join(", ");
@@ -365,6 +365,12 @@ function EditorPane({ post: initialPost, onSave, onBack }: EditorPaneProps) {
   const [devtoKey, setDevtoKey] = useState(() => {
     if (typeof window !== "undefined") {
       return localStorage.getItem("devto_api_key") || "";
+    }
+    return "";
+  });
+  const [mediumKey, setMediumKey] = useState(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("medium_api_key") || "";
     }
     return "";
   });
@@ -437,61 +443,95 @@ function EditorPane({ post: initialPost, onSave, onBack }: EditorPaneProps) {
       const saved = await upsertPost(payload);
       setSavedId(saved.id);
       setIsPublished(saved.is_published);
-      setReadTime(newReadTime);
-      setSaveMsg(publish ? "✓ Published live!" : "✓ Saved draft");
 
-      if (willPublish && crossPostDevTo && devtoKey.trim()) {
+      const markdownBody = tiptapJsonToMarkdown(content) || editor.getText();
+      const parsedTags = devtoTags
+        .split(",")
+        .map((t) => t.trim().toLowerCase().replace(/[^a-z0-9]/g, ""))
+        .filter(Boolean)
+        .slice(0, 4);
+      const canonical =
+        initialPost.platform === "devto" && initialPost.canonical_url
+          ? initialPost.canonical_url
+          : `https://portfolio-divyanshunyk.pages.dev/blog/${slug.trim()}`;
+
+      const syncNotes: string[] = [];
+
+      if (willPublish && crossPostDevTo) {
+        if (!devtoKey.trim()) {
+          syncNotes.push("Dev.to skipped (add key)");
+        } else {
+          try {
+            const devtoRes = await fetch("/api/devto-publish", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "x-devto-api-key": devtoKey.trim(),
+              },
+              body: JSON.stringify({
+                devtoArticleId: devtoArticleId || undefined,
+                title: title.trim(),
+                content: editor.getHTML(),
+                markdown: markdownBody,
+                published: true,
+                canonical_url: canonical,
+                cover_image_url: coverUrl || null,
+                excerpt: excerpt.trim() || null,
+                tags: parsedTags,
+              }),
+            });
+            const devtoData = await devtoRes.json().catch(() => ({}));
+            if (devtoRes.ok && devtoData?.id) {
+              const newExtId = String(devtoData.id);
+              setDevtoArticleId(newExtId);
+              saveStoredDevtoMapping(slug.trim(), newExtId, devtoData.url);
+              syncNotes.push(devtoArticleId ? "Dev.to updated" : "Dev.to published");
+            } else {
+              syncNotes.push(`Dev.to: ${devtoData.error || "failed"}`);
+            }
+          } catch (err) {
+            console.warn("Dev.to cross-post notice:", err);
+          }
+        }
+      }
+
+      if (willPublish && crossPostMedium && mediumKey.trim()) {
         try {
-          const markdownBody = tiptapJsonToMarkdown(content) || editor.getText();
-          const parsedTags = devtoTags
-            .split(",")
-            .map((t) => t.trim().toLowerCase().replace(/[^a-z0-9]/g, ""))
-            .filter(Boolean)
-            .slice(0, 4);
-          const canonical =
-            initialPost.platform === "devto" && initialPost.canonical_url
-              ? initialPost.canonical_url
-              : `https://portfolio-divyanshunyk.pages.dev/blog/${slug.trim()}`;
-
-          const devtoRes = await fetch("/api/devto-publish", {
+          const medRes = await fetch("/api/medium-publish", {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              "x-devto-api-key": devtoKey.trim(),
+              "x-medium-api-key": mediumKey.trim(),
             },
             body: JSON.stringify({
-              devtoArticleId: devtoArticleId || undefined,
               title: title.trim(),
               content: editor.getHTML(),
               markdown: markdownBody,
               published: true,
               canonical_url: canonical,
-              cover_image_url: coverUrl || null,
-              excerpt: excerpt.trim() || null,
               tags: parsedTags,
             }),
           });
-          const devtoData = await devtoRes.json().catch(() => ({}));
-          if (devtoRes.ok && devtoData?.id) {
-            const newExtId = String(devtoData.id);
-            setDevtoArticleId(newExtId);
-            saveStoredDevtoMapping(slug.trim(), newExtId, devtoData.url);
-            setSaveMsg(
-              devtoArticleId
-                ? "✓ Updated Portfolio & Dev.to!"
-                : "✓ Published to Site & Dev.to!",
-            );
+          const medData = await medRes.json().catch(() => ({}));
+          if (medRes.ok && medData?.id) {
+            syncNotes.push("Medium published");
           } else {
-            setSaveMsg(`✓ Published to Site (Dev.to: ${devtoData.error || "Notice"})`);
+            syncNotes.push("Medium: use 1-click Import ↗");
           }
         } catch (err) {
-          console.warn("Dev.to cross-post notice:", err);
+          console.warn("Medium cross-post notice:", err);
         }
-      } else if (willPublish && crossPostDevTo && !devtoKey.trim()) {
-        setSaveMsg("✓ Published to Site (add Dev.to API key to sync)");
       }
 
-      setTimeout(() => setSaveMsg(""), 3500);
+      setSaveMsg(
+        syncNotes.length > 0
+          ? `✓ ${publish ? "Live!" : "Saved!"} (${syncNotes.join(" · ")})`
+          : publish
+            ? "✓ Published live!"
+            : "✓ Saved draft",
+      );
+
+      setTimeout(() => setSaveMsg(""), 4000);
       if (publish) onSave();
     } catch (e) {
       console.warn("Remote save failed, caching locally:", e);
@@ -870,6 +910,70 @@ function EditorPane({ post: initialPost, onSave, onBack }: EditorPaneProps) {
             )}
           </div>
 
+          <div className="sidebar-section">
+            <label className="sidebar-label sidebar-label-row">
+              <input
+                type="checkbox"
+                checked={crossPostMedium}
+                onChange={(e) => setCrossPostMedium(e.target.checked)}
+                className="sidebar-checkbox"
+              />
+              <span>Cross-post / Import to Medium</span>
+            </label>
+            {crossPostMedium && (
+              <div style={{ marginTop: "8px", display: "flex", flexDirection: "column", gap: "8px" }}>
+                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    className="post-view-btn"
+                    style={{ fontSize: "11px", padding: "5px 9px" }}
+                    onClick={() => {
+                      const url = `https://portfolio-divyanshunyk.pages.dev/blog/${slug.trim()}`;
+                      navigator.clipboard?.writeText(url).catch(() => {});
+                      window.open("https://medium.com/p/import", "_blank", "noopener,noreferrer");
+                      setSaveMsg("✓ Live URL copied! Paste into Medium Importer.");
+                      setTimeout(() => setSaveMsg(""), 3500);
+                    }}
+                    disabled={!slug.trim()}
+                  >
+                    Import to Medium ↗
+                  </button>
+                  <button
+                    type="button"
+                    className="post-view-btn"
+                    style={{ fontSize: "11px", padding: "5px 9px" }}
+                    onClick={() => {
+                      const md = tiptapJsonToMarkdown(editor.getJSON()) || editor.getText();
+                      navigator.clipboard?.writeText(`# ${title.trim()}\n\n${md}`).catch(() => {});
+                      setSaveMsg("✓ Markdown copied to clipboard!");
+                      setTimeout(() => setSaveMsg(""), 2500);
+                    }}
+                  >
+                    Copy Markdown
+                  </button>
+                </div>
+                <div>
+                  <input
+                    type="password"
+                    className="sidebar-input font-mono"
+                    style={{ fontSize: "11px", marginBottom: "4px" }}
+                    placeholder="Legacy Medium Token (optional)"
+                    value={mediumKey}
+                    onChange={(e) => {
+                      setMediumKey(e.target.value);
+                      if (typeof window !== "undefined") {
+                        localStorage.setItem("medium_api_key", e.target.value);
+                      }
+                    }}
+                  />
+                  <span className="sidebar-hint" style={{ fontSize: "10.5px" }}>
+                    Medium deprecated new API tokens; use the 1-click Story Importer above after publishing live.
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Photo Album upload */}
           <div className="sidebar-section">
             <label className="sidebar-label">Photo Album / Gallery</label>
@@ -1009,9 +1113,9 @@ function Dashboard({
             className="post-view-btn"
             onClick={onSyncDevTo}
             disabled={syncingDevTo}
-            title="Fetch latest posts from Dev.to (@d1vyanshukumar)"
+            title="Fetch latest posts from Dev.to & Medium"
           >
-            {syncingDevTo ? "Syncing..." : "↻ Sync Dev.to"}
+            {syncingDevTo ? "Syncing..." : "↻ Sync Platforms"}
           </button>
           <button
             type="button"
@@ -1105,7 +1209,14 @@ function Dashboard({
             displayedPosts.map((post) => {
               const cat = CATEGORIES[post.category] || CATEGORIES.lifemode;
               const isNativeRecord = isUuid(post.id);
-              const isSyncedDevto = post.platform === "devto" || Boolean(post.external_url);
+              const isMediumOrigin = post.platform === "medium";
+              const isDevToOrigin = post.platform === "devto";
+              const devtoUrl =
+                isDevToOrigin || (!isMediumOrigin && post.external_url?.includes("dev.to"))
+                  ? post.external_url
+                  : undefined;
+              const mediumUrl =
+                post.medium_url || (isMediumOrigin ? post.external_url : undefined);
               return (
                 <div key={post.id} className="dashboard-post-row">
                   <div className="dashboard-post-info">
@@ -1116,7 +1227,7 @@ function Dashboard({
                       >
                         {cat.label}
                       </span>
-                      {isSyncedDevto && (
+                      {(isDevToOrigin || devtoUrl) && (
                         <span
                           className="dashboard-post-cat"
                           style={{
@@ -1128,6 +1239,20 @@ function Dashboard({
                           }}
                         >
                           DEV.TO
+                        </span>
+                      )}
+                      {(isMediumOrigin || mediumUrl) && (
+                        <span
+                          className="dashboard-post-cat"
+                          style={{
+                            fontSize: "10px",
+                            fontFamily: "var(--mono)",
+                            border: "1px solid var(--line-2)",
+                            padding: "1px 6px",
+                            borderRadius: "9999px",
+                          }}
+                        >
+                          MEDIUM
                         </span>
                       )}
                       <span
@@ -1159,9 +1284,9 @@ function Dashboard({
                     >
                       View ↗
                     </a>
-                    {post.external_url && (
+                    {devtoUrl && (
                       <a
-                        href={post.external_url}
+                        href={devtoUrl}
                         target="_blank"
                         className="post-view-btn"
                         rel="noreferrer"
@@ -1170,10 +1295,21 @@ function Dashboard({
                         Dev.to ↗
                       </a>
                     )}
+                    {mediumUrl && (
+                      <a
+                        href={mediumUrl}
+                        target="_blank"
+                        className="post-view-btn"
+                        rel="noreferrer"
+                        title="Open original on Medium"
+                      >
+                        Medium ↗
+                      </a>
+                    )}
                     <button
                       className="post-edit-btn"
                       onClick={() => onEdit(post)}
-                      title={isNativeRecord ? "Edit note" : "Edit & sync with Dev.to"}
+                      title={isNativeRecord ? "Edit note" : "Edit & import to studio"}
                     >
                       Edit
                     </button>
@@ -1295,9 +1431,14 @@ export default function AdminEditor({
       .then((data) => {
         setPosts(data);
         if (showFeedback) {
-          const devtoCount = data.filter((p) => p.platform === "devto" || p.external_url).length;
-          setSyncStatus(`✓ Synced ${devtoCount} Dev.to posts`);
-          setTimeout(() => setSyncStatus(""), 3000);
+          const devtoCount = data.filter(
+            (p) => p.platform === "devto" || Boolean(p.devto_id) || p.external_url?.includes("dev.to"),
+          ).length;
+          const mediumCount = data.filter(
+            (p) => p.platform === "medium" || Boolean(p.medium_url),
+          ).length;
+          setSyncStatus(`✓ Synced ${devtoCount} Dev.to · ${mediumCount} Medium`);
+          setTimeout(() => setSyncStatus(""), 3500);
         }
       })
       .catch((err) => {

@@ -1,4 +1,4 @@
-name: Sync GitHub & Dev.to Data
+name: Sync GitHub, Dev.to & Medium Data
 
 on:
   schedule:
@@ -27,15 +27,18 @@ jobs:
       - name: Sync Dev.to published articles
         run: node scripts/sync-devto-posts.mjs
 
+      - name: Sync Medium published stories
+        run: node scripts/sync-medium-posts.mjs
+
       - name: Commit and push if changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          DEVTO_CHANGED="$(git status --porcelain apps/web/src/data/devto-posts.json)"
+          BLOG_CHANGED="$(git status --porcelain apps/web/src/data/devto-posts.json apps/web/src/data/medium-posts.json)"
           GH_CHANGED="$(git status --porcelain apps/web/src/data/github-contributions.json)"
-          if [ -n "$DEVTO_CHANGED" ]; then
-            git add apps/web/src/data/devto-posts.json apps/web/src/data/github-contributions.json
-            git commit -m "chore(blog): auto-sync dev.to articles and portfolio data"
+          if [ -n "$BLOG_CHANGED" ]; then
+            git add apps/web/src/data/devto-posts.json apps/web/src/data/medium-posts.json apps/web/src/data/github-contributions.json
+            git commit -m "chore(blog): auto-sync dev.to and medium articles"
             git push
           elif [ -n "$GH_CHANGED" ]; then
             git add apps/web/src/data/github-contributions.json

@@ -52,10 +52,28 @@ function PostCard({ post }: { post: Post }) {
   const catColor = category?.color || "#b45309";
   const postUrl = `/blog/${post.slug}`;
   const isDevToOrigin = post.platform === "devto";
-  const hasDevToLink = isDevToOrigin || Boolean(post.external_url);
+  const isMediumOrigin = post.platform === "medium";
+  const devtoUrl =
+    isDevToOrigin || (!isMediumOrigin && post.external_url?.includes("dev.to"))
+      ? post.external_url
+      : undefined;
+  const mediumUrl = post.medium_url || (isMediumOrigin ? post.external_url : undefined);
+  const hasDevToLink = isDevToOrigin || Boolean(devtoUrl);
+  const hasMediumLink = isMediumOrigin || Boolean(mediumUrl);
+
+  const badgeLabel =
+    hasDevToLink && hasMediumLink
+      ? "DEV · MEDIUM"
+      : hasDevToLink
+        ? "DEV.TO"
+        : hasMediumLink
+          ? "MEDIUM"
+          : null;
 
   return (
-    <article className={`post-card group ${hasDevToLink ? "post-card-devto" : ""}`}>
+    <article
+      className={`post-card group ${hasDevToLink ? "post-card-devto" : hasMediumLink ? "post-card-medium" : ""}`}
+    >
       <a
         href={postUrl}
         className="post-card-hitbox"
@@ -71,9 +89,20 @@ function PostCard({ post }: { post: Post }) {
             loading="lazy"
           />
           <div className="post-card-cover-overlay" />
-          {hasDevToLink && (
-            <div className="post-card-badge-devto" title={isDevToOrigin ? "Synced from Dev.to" : "Cross-posted to Dev.to"}>
-              <span>DEV.TO</span>
+          {badgeLabel && (
+            <div
+              className={
+                hasMediumLink && !hasDevToLink
+                  ? "post-card-badge-devto post-card-badge-medium"
+                  : "post-card-badge-devto"
+              }
+              title={
+                hasDevToLink
+                  ? "Synced with Dev.to"
+                  : "Archived from Medium (@kumardivyanshu118)"
+              }
+            >
+              <span>{badgeLabel}</span>
             </div>
           )}
         </div>
@@ -84,7 +113,11 @@ function PostCard({ post }: { post: Post }) {
         >
           <div className="post-card-strip-grid" aria-hidden="true" />
           <span className="post-card-strip-tag font-mono">
-            {hasDevToLink ? "DEV // Cross-Post" : `Log // ${category?.label || post.category}`}
+            {hasDevToLink
+              ? "DEV // Cross-Post"
+              : hasMediumLink
+                ? "MEDIUM // Archive"
+                : `Log // ${category?.label || post.category}`}
           </span>
         </div>
       )}
@@ -102,9 +135,22 @@ function PostCard({ post }: { post: Post }) {
           </span>
 
           {hasDevToLink && (
-            <span className="platform-pill devto" title={isDevToOrigin ? "Synced from Dev.to" : "Cross-posted on Dev.to"}>
+            <span
+              className="platform-pill devto"
+              title={isDevToOrigin ? "Synced from Dev.to" : "Cross-posted on Dev.to"}
+            >
               <span className="platform-dot" aria-hidden="true" />
               <span>DEV</span>
+            </span>
+          )}
+
+          {hasMediumLink && (
+            <span
+              className="platform-pill medium"
+              title="Archived from Medium (@kumardivyanshu118)"
+            >
+              <span className="platform-dot platform-dot-medium" aria-hidden="true" />
+              <span>MEDIUM</span>
             </span>
           )}
 
@@ -143,25 +189,43 @@ function PostCard({ post }: { post: Post }) {
             <span>Read Article</span>
             <span className="post-read-arrow" aria-hidden="true">→</span>
           </span>
-          {post.external_url ? (
-            <a
-              href={post.external_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="post-foot-meta font-mono devto-ext-pill"
-              title="Open discussion on Dev.to"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <span>dev.to</span>
-              <svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="M4 12L12 4M6 4h6v6" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-            </a>
-          ) : (
-            <span className="post-foot-meta font-mono">
-              Pub // {post.slug}
-            </span>
-          )}
+          <div className="post-foot-links">
+            {devtoUrl && (
+              <a
+                href={devtoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="post-foot-meta font-mono devto-ext-pill"
+                title="Open discussion on Dev.to"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <span>dev.to</span>
+                <svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M4 12L12 4M6 4h6v6" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </a>
+            )}
+            {mediumUrl && (
+              <a
+                href={mediumUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="post-foot-meta font-mono devto-ext-pill"
+                title="Read original story on Medium"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <span>medium</span>
+                <svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M4 12L12 4M6 4h6v6" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </a>
+            )}
+            {!devtoUrl && !mediumUrl && (
+              <span className="post-foot-meta font-mono">
+                Pub // {post.slug}
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </article>
