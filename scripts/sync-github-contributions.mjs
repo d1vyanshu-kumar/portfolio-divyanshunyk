@@ -16,15 +16,10 @@ const outputPath = path.resolve(__dirname, "../apps/web/src/data/github-contribu
 const username = "d1vyanshu-kumar";
 
 async function fetchViaGraphQL(token) {
-  const now = new Date();
-  const to = now.toISOString();
-  const from = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000).toISOString();
-
-  // restrictedContributionsCount = private contributions not shown publicly
-  // Adding it to totalContributions matches the count the user sees when logged in
-  const query = `query($username: String!, $from: DateTime!, $to: DateTime!) {
+  // No from/to → uses GitHub's own "last year" window, matches what the profile shows
+  const query = `query($username: String!) {
     user(login: $username) {
-      contributionsCollection(from: $from, to: $to) {
+      contributionsCollection {
         restrictedContributionsCount
         contributionCalendar {
           totalContributions
@@ -49,7 +44,7 @@ async function fetchViaGraphQL(token) {
     },
     body: JSON.stringify({
       query,
-      variables: { username, from, to },
+      variables: { username },
     }),
   });
 

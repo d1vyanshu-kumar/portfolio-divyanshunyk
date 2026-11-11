@@ -13,15 +13,11 @@ const USERNAME = "d1vyanshu-kumar";
 
 // 1. GraphQL API — real-time contribution calendar (includes private contributions)
 async function fetchViaGraphQL(token) {
-  const now = new Date();
-  const to = now.toISOString();
-  const from = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000).toISOString();
-
-  // restrictedContributionsCount = private contributions not shown publicly
-  // Adding it to totalContributions gives the real count the user sees when logged in
-  const query = `query($username: String!, $from: DateTime!, $to: DateTime!) {
+  // No from/to → GitHub uses its own "last year" window, matching the profile page exactly
+  // With explicit dates we get a slightly different range than what GitHub shows (553 vs 532)
+  const query = `query($username: String!) {
     user(login: $username) {
-      contributionsCollection(from: $from, to: $to) {
+      contributionsCollection {
         restrictedContributionsCount
         contributionCalendar {
           totalContributions
@@ -46,7 +42,7 @@ async function fetchViaGraphQL(token) {
     },
     body: JSON.stringify({
       query,
-      variables: { username: USERNAME, from, to },
+      variables: { username: USERNAME },
     }),
   });
 
@@ -59,7 +55,8 @@ async function fetchViaGraphQL(token) {
   const calendar = collection.contributionCalendar;
   if (!calendar) return null;
 
-  // Add private contributions to reach the real total the user sees on their profile
+  // restrictedContributionsCount = private contributions not visible publicly
+  // Adding it gives the real total the user sees when logged in on their profile
   const privateCount = collection.restrictedContributionsCount ?? 0;
 
   const levelMap = {
