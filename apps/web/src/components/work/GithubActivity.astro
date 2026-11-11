@@ -453,19 +453,19 @@ const months = ["Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "
     padding: 0 2px 4px;
   }
 
-  .gh-grid {
+  :global(.gh-grid) {
     display: grid;
     grid-template-columns: repeat(53, minmax(0, 1fr));
     gap: 3px;
   }
 
-  .gh-week-col {
+  :global(.gh-week-col) {
     display: flex;
     flex-direction: column;
     gap: 3px;
   }
 
-  .gh-day-cell {
+  :global(.gh-day-cell) {
     aspect-ratio: 1;
     width: 100%;
     border-radius: 2px;
@@ -474,68 +474,68 @@ const months = ["Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "
     transition: transform 0.15s ease, opacity 0.15s ease;
   }
 
-  .gh-day-cell:hover,
-  .gh-day-cell:focus-visible {
+  :global(.gh-day-cell:hover),
+  :global(.gh-day-cell:focus-visible) {
     transform: scale(1.35);
     z-index: 5;
   }
 
-  .gh-day-cell.empty {
+  :global(.gh-day-cell.empty) {
     background: transparent;
     cursor: default;
   }
 
   /* Levels: Adaptive theme tokens */
-  .gh-day-cell.lvl-0 {
+  :global(.gh-day-cell.lvl-0) {
     background: var(--hover);
     border: 1px solid var(--line);
   }
 
-  .gh-day-cell.lvl-1 {
+  :global(.gh-day-cell.lvl-1) {
     background: #0e4429;
     opacity: 0.75;
   }
-  .gh-day-cell.lvl-2 {
+  :global(.gh-day-cell.lvl-2) {
     background: #006d32;
     opacity: 0.85;
   }
-  .gh-day-cell.lvl-3 {
+  :global(.gh-day-cell.lvl-3) {
     background: #26a641;
     opacity: 0.95;
   }
-  .gh-day-cell.lvl-4 {
+  :global(.gh-day-cell.lvl-4) {
     background: #39d353;
     box-shadow: 0 0 4px rgba(57, 211, 83, 0.4);
   }
 
   /* In daylight theme: slightly tuned high-contrast emeralds */
-  :global(html:not(.dark):not(.warm)) .gh-day-cell.lvl-1 {
+  :global(html:not(.dark):not(.warm) .gh-day-cell.lvl-1) {
     background: #9be9a8;
   }
-  :global(html:not(.dark):not(.warm)) .gh-day-cell.lvl-2 {
+  :global(html:not(.dark):not(.warm) .gh-day-cell.lvl-2) {
     background: #40c463;
   }
-  :global(html:not(.dark):not(.warm)) .gh-day-cell.lvl-3 {
+  :global(html:not(.dark):not(.warm) .gh-day-cell.lvl-3) {
     background: #30a14e;
   }
-  :global(html:not(.dark):not(.warm)) .gh-day-cell.lvl-4 {
+  :global(html:not(.dark):not(.warm) .gh-day-cell.lvl-4) {
     background: #216e39;
   }
 
   /* Warm theme */
-  :global(html.warm) .gh-day-cell.lvl-1 {
+  :global(html.warm .gh-day-cell.lvl-1) {
     background: #d4a373;
     opacity: 0.6;
   }
-  :global(html.warm) .gh-day-cell.lvl-2 {
+  :global(html.warm .gh-day-cell.lvl-2) {
     background: #bc6c25;
     opacity: 0.75;
   }
-  :global(html.warm) .gh-day-cell.lvl-3 {
+  :global(html.warm .gh-day-cell.lvl-3) {
     background: #9b4f12;
     opacity: 0.85;
   }
-  :global(html.warm) .gh-day-cell.lvl-4 {
+  :global(html.warm .gh-day-cell.lvl-4) {
     background: #6a3407;
     box-shadow: 0 0 4px rgba(106, 52, 7, 0.3);
   }
