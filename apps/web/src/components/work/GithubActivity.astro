@@ -266,57 +266,60 @@ const months = ["Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "
         }
       }
 
-      // Find the last week column and its last date to know where to append
+      // Find the last week column and replace empty placeholder cells first,
+      // then create a new week column only when all 7 slots are real cells.
       const weekCols = gridEl.querySelectorAll(".gh-week-col");
       let lastCol = weekCols[weekCols.length - 1] as HTMLElement | null;
-      let lastColCellCount = lastCol ? lastCol.querySelectorAll(".gh-day-cell").length : 0;
+      let newColCount = weekCols.length;
 
-      for (const day of newDays) {
-        // If the last column is full (7 cells), create a new one
-        if (!lastCol || lastColCellCount >= 7) {
-          lastCol = document.createElement("div");
-          lastCol.className = "gh-week-col";
-          lastCol.setAttribute("data-week", String(weekCols.length));
-          for (const sa of colScopeAttrs) lastCol.setAttribute(sa.name, sa.value);
-          gridEl.appendChild(lastCol);
-          lastColCellCount = 0;
-        }
-
-        const cell = document.createElement("div");
-        cell.className = `gh-day-cell lvl-${day.level}`;
-        cell.setAttribute("data-date", day.date);
-        cell.setAttribute("data-count", String(day.count));
-        cell.setAttribute("tabindex", "0");
-        cell.setAttribute("role", "gridcell");
-        cell.setAttribute(
+      function buildCell(day: { date: string; count: number; level: number }) {
+        const c = document.createElement("div");
+        c.className = `gh-day-cell lvl-${day.level}`;
+        c.setAttribute("data-date", day.date);
+        c.setAttribute("data-count", String(day.count));
+        c.setAttribute("tabindex", "0");
+        c.setAttribute("role", "gridcell");
+        c.setAttribute(
           "aria-label",
           `${day.count} contribution${day.count === 1 ? "" : "s"} on ${day.date}`,
         );
-        // Apply Astro scope attributes so scoped CSS styles this cell
-        for (const sa of scopeAttrs) cell.setAttribute(sa.name, sa.value);
-
-        // Tooltip handlers for the new cell
-        cell.onmouseenter = () => {
+        for (const sa of scopeAttrs) c.setAttribute(sa.name, sa.value);
+        c.onmouseenter = () => {
           if (!tooltip) return;
           const countText = day.count === 1 ? "1 contribution" : `${day.count} contributions`;
           tooltip.textContent = `${countText} on ${formatDate(day.date)}`;
           tooltip.classList.add("visible");
           tooltip.setAttribute("aria-hidden", "false");
-          const rect = cell.getBoundingClientRect();
+          const rect = c.getBoundingClientRect();
           const tipRect = tooltip.getBoundingClientRect();
           const left = rect.left + rect.width / 2 - tipRect.width / 2;
           const top = rect.top - tipRect.height - 8;
           tooltip.style.left = `${Math.max(12, Math.min(window.innerWidth - tipRect.width - 12, left))}px`;
           tooltip.style.top = `${top}px`;
         };
-        cell.onmouseleave = () => {
+        c.onmouseleave = () => {
           if (!tooltip) return;
           tooltip.classList.remove("visible");
           tooltip.setAttribute("aria-hidden", "true");
         };
+        return c;
+      }
 
-        lastCol.appendChild(cell);
-        lastColCellCount++;
+      for (const day of newDays) {
+        const cell = buildCell(day);
+        // Try to fill an empty placeholder slot in the current last column
+        const emptySlot = lastCol?.querySelector(".gh-day-cell.empty") as HTMLElement | null;
+        if (emptySlot) {
+          lastCol!.replaceChild(cell, emptySlot);
+        } else {
+          // All slots are real cells — create a genuine new week column
+          lastCol = document.createElement("div");
+          lastCol.className = "gh-week-col";
+          lastCol.setAttribute("data-week", String(newColCount++));
+          for (const sa of colScopeAttrs) lastCol.setAttribute(sa.name, sa.value);
+          gridEl.appendChild(lastCol);
+          lastCol.appendChild(cell);
+        }
       }
     });
 
@@ -456,6 +459,7 @@ const months = ["Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "
   :global(.gh-grid) {
     display: grid;
     grid-template-columns: repeat(53, minmax(0, 1fr));
+    grid-auto-columns: minmax(0, 1fr);
     gap: 3px;
   }
 
