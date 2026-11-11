@@ -3,35 +3,44 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 import NavDock from "@/components/nav/NavDock.astro";
 import Footer from "@/components/footer/Footer.astro";
 import BlogPost from "@/components/blog/BlogPost";
-import { getPublishedPosts } from "@/lib/supabase";
+import { getPublishedPosts, type Post } from "@/lib/supabase";
 import "@/styles/blog.css";
 
 export async function getStaticPaths() {
   try {
     const posts = await getPublishedPosts();
     if (!posts || posts.length === 0) {
-      return [{ params: { slug: "welcome" } }];
+      return [{ params: { slug: "welcome" }, props: { post: null } }];
     }
     return posts.map((post) => ({
       params: { slug: post.slug },
+      props: { post },
     }));
   } catch {
-    return [{ params: { slug: "welcome" } }];
+    return [{ params: { slug: "welcome" }, props: { post: null } }];
   }
 }
 
+interface Props {
+  post: Post | null;
+}
+
 const { slug } = Astro.params;
+const { post } = Astro.props;
+const pageTitle = post?.title ? `${post.title} · Divyanshu Kumar` : "Post · Divyanshu Kumar";
+const pageDesc =
+  post?.excerpt || "Technical writing and engineering post on Divyanshu Kumar's blog.";
 ---
 
 <BaseLayout
-  title="Post · Divyanshu Kumar"
-  description="Technical writing and engineering post on Divyanshu Kumar's blog."
+  title={pageTitle}
+  description={pageDesc}
   hasBack={true}
 >
   <NavDock hasBack={true} />
 
   <main class="blog-post-page">
-    <BlogPost slug={slug ?? ""} client:load />
+    <BlogPost slug={slug ?? ""} initialPost={post} client:load />
   </main>
 
   <Footer />

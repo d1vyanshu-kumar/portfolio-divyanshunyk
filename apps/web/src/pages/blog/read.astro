@@ -1,0 +1,21 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import NavDock from "@/components/nav/NavDock.astro";
+import Footer from "@/components/footer/Footer.astro";
+import BlogPost from "@/components/blog/BlogPost";
+import "@/styles/blog.css";
+---
+
+<BaseLayout
+  title="Post · Divyanshu Kumar"
+  description="Technical writing and engineering post on Divyanshu Kumar's blog."
+  hasBack={true}
+>
+  <NavDock hasBack={true} />
+
+  <main class="blog-post-page">
+    <BlogPost slug="" client:load />
+  </main>
+
+  <Footer />
+</BaseLayout>

@@ -13,11 +13,13 @@ import Typography from "@tiptap/extension-typography";
 import Placeholder from "@tiptap/extension-placeholder";
 import {
   supabase,
+  isUuid,
   upsertPost,
   uploadImage,
   addPostImage,
   getPostImages,
   getAllPosts,
+  getPostBySlug,
   getSubscribersCount,
   getPendingComments,
   approveComment,
@@ -29,6 +31,7 @@ import {
   type Category,
   type Comment,
 } from "@/lib/supabase";
+import { tiptapJsonToMarkdown, getEditableContent } from "@/lib/markdown";
 
 function slugify(text: string): string {
   return text
@@ -302,9 +305,36 @@ interface EditorPaneProps {
   onBack: () => void;
 }
 
+function getStoredDevtoMap(): Record<string, { id: string; url?: string }> {
+  if (typeof window === "undefined") return {};
+  try {
+    return JSON.parse(localStorage.getItem("devto_post_map") || "{}");
+  } catch {
+    return {};
+  }
+}
+
+function saveStoredDevtoMapping(slug: string, id: string, url?: string) {
+  if (typeof window === "undefined" || !slug || !id) return;
+  try {
+    const map = getStoredDevtoMap();
+    map[slug] = { id: String(id), url };
+    localStorage.setItem("devto_post_map", JSON.stringify(map));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 function EditorPane({ post: initialPost, onSave, onBack }: EditorPaneProps) {
+  const initialSlug = initialPost.slug ?? "";
+  const initialDevtoId =
+    initialPost.devto_id ||
+    (typeof initialPost.id === "string" && initialPost.id.startsWith("devto-")
+      ? initialPost.id.replace(/^devto-/, "")
+      : getStoredDevtoMap()[initialSlug]?.id || "");
+
   const [title, setTitle] = useState(initialPost.title ?? "");
-  const [slug, setSlug] = useState(initialPost.slug ?? "");
+  const [slug, setSlug] = useState(initialSlug);
   const [category, setCategory] = useState<Category>(
     initialPost.category ?? "lifemode",
   );
@@ -315,16 +345,31 @@ function EditorPane({ post: initialPost, onSave, onBack }: EditorPaneProps) {
   );
   const [readTime, setReadTime] = useState(initialPost.read_time_minutes ?? 3);
   const [saving, setSaving] = useState(false);
-  const [savedId, setSavedId] = useState(initialPost.id ?? "");
+  const [savedId, setSavedId] = useState(isUuid(initialPost.id) ? initialPost.id! : "");
+  const [devtoArticleId, setDevtoArticleId] = useState(initialDevtoId);
   const [images, setImages] = useState<PostImage[]>([]);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadingGallery, setUploadingGallery] = useState(false);
   const [saveMsg, setSaveMsg] = useState("");
+  const [crossPostDevTo, setCrossPostDevTo] = useState(
+    Boolean(initialDevtoId || initialPost.platform === "devto"),
+  );
+  const [devtoTags, setDevtoTags] = useState(() => {
+    if (Array.isArray(initialPost.tags) && initialPost.tags.length > 0) {
+      return initialPost.tags.slice(0, 4).join(", ");
+    }
+    return initialPost.category === "deepwork"
+      ? "java, distributedsystems, devops"
+      : "opensource, career, programming";
+  });
+  const [devtoKey, setDevtoKey] = useState(() => {
+    if (typeof window !== "undefined") {
+      return localStorage.getItem("devto_api_key") || "";
+    }
+    return "";
+  });
 
-  const initialContent =
-    initialPost.content && Object.keys(initialPost.content).length > 0
-      ? initialPost.content
-      : "";
+  const initialContent = getEditableContent(initialPost.content);
 
   const editor = useEditor({
     extensions: [
@@ -347,13 +392,13 @@ function EditorPane({ post: initialPost, onSave, onBack }: EditorPaneProps) {
   });
 
   useEffect(() => {
-    if (savedId) {
+    if (isUuid(savedId)) {
       getPostImages(savedId).then(setImages).catch(() => {});
     }
   }, [savedId]);
 
   useEffect(() => {
-    if (!initialPost.slug && title && !savedId) {
+    if (!initialPost.slug && title && !savedId && !devtoArticleId) {
       setSlug(slugify(title));
     }
   }, [title]);
@@ -371,17 +416,20 @@ function EditorPane({ post: initialPost, onSave, onBack }: EditorPaneProps) {
     setSaving(true);
     const content = editor.getJSON();
     const newReadTime = calculatedReadTime;
+    const willPublish = publish || isPublished;
 
     const payload = {
-      ...(savedId ? { id: savedId } : {}),
+      ...(isUuid(savedId) ? { id: savedId } : {}),
       title: title.trim(),
       slug: slug.trim(),
       category,
       excerpt: excerpt.trim() || null,
       content,
       cover_image_url: coverUrl || null,
-      is_published: publish || isPublished,
-      published_at: publish || isPublished ? new Date().toISOString() : null,
+      is_published: willPublish,
+      published_at: willPublish
+        ? initialPost.published_at || new Date().toISOString()
+        : null,
       read_time_minutes: newReadTime,
     };
 
@@ -391,7 +439,59 @@ function EditorPane({ post: initialPost, onSave, onBack }: EditorPaneProps) {
       setIsPublished(saved.is_published);
       setReadTime(newReadTime);
       setSaveMsg(publish ? "✓ Published live!" : "✓ Saved draft");
-      setTimeout(() => setSaveMsg(""), 3000);
+
+      if (willPublish && crossPostDevTo && devtoKey.trim()) {
+        try {
+          const markdownBody = tiptapJsonToMarkdown(content) || editor.getText();
+          const parsedTags = devtoTags
+            .split(",")
+            .map((t) => t.trim().toLowerCase().replace(/[^a-z0-9]/g, ""))
+            .filter(Boolean)
+            .slice(0, 4);
+          const canonical =
+            initialPost.platform === "devto" && initialPost.canonical_url
+              ? initialPost.canonical_url
+              : `https://portfolio-divyanshunyk.pages.dev/blog/${slug.trim()}`;
+
+          const devtoRes = await fetch("/api/devto-publish", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-devto-api-key": devtoKey.trim(),
+            },
+            body: JSON.stringify({
+              devtoArticleId: devtoArticleId || undefined,
+              title: title.trim(),
+              content: editor.getHTML(),
+              markdown: markdownBody,
+              published: true,
+              canonical_url: canonical,
+              cover_image_url: coverUrl || null,
+              excerpt: excerpt.trim() || null,
+              tags: parsedTags,
+            }),
+          });
+          const devtoData = await devtoRes.json().catch(() => ({}));
+          if (devtoRes.ok && devtoData?.id) {
+            const newExtId = String(devtoData.id);
+            setDevtoArticleId(newExtId);
+            saveStoredDevtoMapping(slug.trim(), newExtId, devtoData.url);
+            setSaveMsg(
+              devtoArticleId
+                ? "✓ Updated Portfolio & Dev.to!"
+                : "✓ Published to Site & Dev.to!",
+            );
+          } else {
+            setSaveMsg(`✓ Published to Site (Dev.to: ${devtoData.error || "Notice"})`);
+          }
+        } catch (err) {
+          console.warn("Dev.to cross-post notice:", err);
+        }
+      } else if (willPublish && crossPostDevTo && !devtoKey.trim()) {
+        setSaveMsg("✓ Published to Site (add Dev.to API key to sync)");
+      }
+
+      setTimeout(() => setSaveMsg(""), 3500);
       if (publish) onSave();
     } catch (e) {
       console.warn("Remote save failed, caching locally:", e);
@@ -721,10 +821,59 @@ function EditorPane({ post: initialPost, onSave, onBack }: EditorPaneProps) {
             </label>
           </div>
 
+          <div className="sidebar-section">
+            <label className="sidebar-label sidebar-label-row">
+              <input
+                type="checkbox"
+                checked={crossPostDevTo}
+                onChange={(e) => setCrossPostDevTo(e.target.checked)}
+                className="sidebar-checkbox"
+              />
+              <span>
+                {devtoArticleId ? "Sync updates to Dev.to" : "Cross-post to Dev.to profile"}
+              </span>
+            </label>
+            {crossPostDevTo && (
+              <div style={{ marginTop: "8px", display: "flex", flexDirection: "column", gap: "8px" }}>
+                <div>
+                  <input
+                    type="text"
+                    className="sidebar-input font-mono"
+                    style={{ fontSize: "11px", marginBottom: "2px" }}
+                    placeholder="java, opensource, devops"
+                    value={devtoTags}
+                    onChange={(e) => setDevtoTags(e.target.value)}
+                  />
+                  <span className="sidebar-hint" style={{ fontSize: "10.5px" }}>
+                    Dev.to tags (up to 4, alphanumeric comma-separated)
+                  </span>
+                </div>
+                <div>
+                  <input
+                    type="password"
+                    className="sidebar-input font-mono"
+                    style={{ fontSize: "11px", marginBottom: "4px" }}
+                    placeholder="Dev.to API Key"
+                    value={devtoKey}
+                    onChange={(e) => {
+                      setDevtoKey(e.target.value);
+                      if (typeof window !== "undefined") {
+                        localStorage.setItem("devto_api_key", e.target.value);
+                      }
+                    }}
+                  />
+                  <span className="sidebar-hint" style={{ fontSize: "10.5px" }}>
+                    Saved locally. Get key at dev.to/settings/extensions.
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* Photo Album upload */}
           <div className="sidebar-section">
             <label className="sidebar-label">Photo Album / Gallery</label>
-            {!savedId ? (
+            {!isUuid(savedId) ? (
               <p className="sidebar-hint">
                 Save a draft first to enable gallery photo attachments.
               </p>
@@ -763,13 +912,25 @@ function EditorPane({ post: initialPost, onSave, onBack }: EditorPaneProps) {
 
 interface DashboardProps {
   posts: Post[];
+  syncingDevTo: boolean;
+  syncStatus: string;
+  onSyncDevTo: () => void;
   onNew: () => void;
   onEdit: (post: Post) => void;
   onDelete: (id: string) => void;
   onSignOut: () => void;
 }
 
-function Dashboard({ posts, onNew, onEdit, onDelete, onSignOut }: DashboardProps) {
+function Dashboard({
+  posts,
+  syncingDevTo,
+  syncStatus,
+  onSyncDevTo,
+  onNew,
+  onEdit,
+  onDelete,
+  onSignOut,
+}: DashboardProps) {
   const [subCount, setSubCount] = useState<number>(0);
   const [pendingComments, setPendingComments] = useState<Comment[]>([]);
   const [tab, setTab] = useState<"all" | "published" | "drafts" | "comments">("all");
@@ -822,6 +983,11 @@ function Dashboard({ posts, onNew, onEdit, onDelete, onSignOut }: DashboardProps
             <span className="dashboard-badge">
               📬 {subCount} subscriber{subCount !== 1 ? "s" : ""}
             </span>
+            {syncStatus && (
+              <span className="dashboard-badge" style={{ color: "var(--fg)" }}>
+                {syncStatus}
+              </span>
+            )}
             {pendingComments.length > 0 && (
               <span
                 className="dashboard-badge"
@@ -837,7 +1003,16 @@ function Dashboard({ posts, onNew, onEdit, onDelete, onSignOut }: DashboardProps
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className="post-view-btn"
+            onClick={onSyncDevTo}
+            disabled={syncingDevTo}
+            title="Fetch latest posts from Dev.to (@d1vyanshukumar)"
+          >
+            {syncingDevTo ? "Syncing..." : "↻ Sync Dev.to"}
+          </button>
           <button
             type="button"
             className="post-view-btn"
@@ -929,6 +1104,8 @@ function Dashboard({ posts, onNew, onEdit, onDelete, onSignOut }: DashboardProps
           ) : (
             displayedPosts.map((post) => {
               const cat = CATEGORIES[post.category] || CATEGORIES.lifemode;
+              const isNativeRecord = isUuid(post.id);
+              const isSyncedDevto = post.platform === "devto" || Boolean(post.external_url);
               return (
                 <div key={post.id} className="dashboard-post-row">
                   <div className="dashboard-post-info">
@@ -939,6 +1116,20 @@ function Dashboard({ posts, onNew, onEdit, onDelete, onSignOut }: DashboardProps
                       >
                         {cat.label}
                       </span>
+                      {isSyncedDevto && (
+                        <span
+                          className="dashboard-post-cat"
+                          style={{
+                            fontSize: "10px",
+                            fontFamily: "var(--mono)",
+                            border: "1px solid var(--line-2)",
+                            padding: "1px 6px",
+                            borderRadius: "9999px",
+                          }}
+                        >
+                          DEV.TO
+                        </span>
+                      )}
                       <span
                         className={`dashboard-post-status ${post.is_published ? "published" : "draft"}`}
                       >
@@ -964,31 +1155,44 @@ function Dashboard({ posts, onNew, onEdit, onDelete, onSignOut }: DashboardProps
                       target="_blank"
                       className="post-view-btn"
                       rel="noreferrer"
-                      title="View public page"
+                      title="View on portfolio blog"
                     >
                       View ↗
                     </a>
+                    {post.external_url && (
+                      <a
+                        href={post.external_url}
+                        target="_blank"
+                        className="post-view-btn"
+                        rel="noreferrer"
+                        title="Open original on Dev.to"
+                      >
+                        Dev.to ↗
+                      </a>
+                    )}
                     <button
                       className="post-edit-btn"
                       onClick={() => onEdit(post)}
-                      title="Edit note"
+                      title={isNativeRecord ? "Edit note" : "Edit & sync with Dev.to"}
                     >
                       Edit
                     </button>
-                    <button
-                      className="post-delete-btn"
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            `Delete note "${post.title || "Untitled"}"? This action cannot be undone.`,
+                    {isNativeRecord && (
+                      <button
+                        className="post-delete-btn"
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              `Delete note "${post.title || "Untitled"}" from portfolio? This action cannot be undone.`,
+                            )
                           )
-                        )
-                          onDelete(post.id);
-                      }}
-                      title="Delete note"
-                    >
-                      Delete
-                    </button>
+                            onDelete(post.id);
+                        }}
+                        title="Delete portfolio copy"
+                      >
+                        Delete
+                      </button>
+                    )}
                   </div>
                 </div>
               );
@@ -1058,6 +1262,8 @@ export default function AdminEditor({
 }: AdminEditorProps) {
   const auth = useAdminAuth();
   const [posts, setPosts] = useState<Post[]>([]);
+  const [syncingDevTo, setSyncingDevTo] = useState(false);
+  const [syncStatus, setSyncStatus] = useState("");
   const [currentPost, setCurrentPost] = useState<Partial<Post> | null>(() => {
     return initialView === "editor"
       ? {
@@ -1083,20 +1289,28 @@ export default function AdminEditor({
     ? ({ id: "dev-local-user", email: "kumardivyanshu118@gmail.com" } as User)
     : auth.user;
 
-  const loadPosts = () => {
-    getAllPosts()
+  const loadPosts = (showFeedback = false) => {
+    if (showFeedback) setSyncingDevTo(true);
+    return getAllPosts()
       .then((data) => {
         setPosts(data);
+        if (showFeedback) {
+          const devtoCount = data.filter((p) => p.platform === "devto" || p.external_url).length;
+          setSyncStatus(`✓ Synced ${devtoCount} Dev.to posts`);
+          setTimeout(() => setSyncStatus(""), 3000);
+        }
       })
       .catch((err) => {
         console.warn("Could not fetch remote posts:", err);
-        // Fallback local drafts if offline
         try {
           const cached: Post[] = JSON.parse(
             localStorage.getItem("local_draft_posts") || "[]",
           );
           if (cached && cached.length > 0) setPosts(cached);
         } catch (_) {}
+      })
+      .finally(() => {
+        if (showFeedback) setSyncingDevTo(false);
       });
   };
 
@@ -1111,8 +1325,19 @@ export default function AdminEditor({
     setView("editor");
   };
 
-  const handleEdit = (post: Post) => {
-    setCurrentPost(post);
+  const handleEdit = async (post: Post) => {
+    // Hydrate full content if a newly published Dev.to post came from summary list
+    const hasContent =
+      (typeof post.content === "string" && post.content.length > 0) ||
+      (post.content &&
+        typeof post.content === "object" &&
+        Object.keys(post.content).length > 0);
+    if (!hasContent && post.slug) {
+      const full = await getPostBySlug(post.slug).catch(() => null);
+      setCurrentPost(full ?? post);
+    } else {
+      setCurrentPost(post);
+    }
     setView("editor");
   };
 
@@ -1126,7 +1351,6 @@ export default function AdminEditor({
       await deletePost(id);
       setPosts((prev) => prev.filter((p) => p.id !== id));
     } catch (_) {
-      // Local fallback
       try {
         const cached: Post[] = JSON.parse(
           localStorage.getItem("local_draft_posts") || "[]",
@@ -1162,6 +1386,9 @@ export default function AdminEditor({
   return (
     <Dashboard
       posts={posts}
+      syncingDevTo={syncingDevTo}
+      syncStatus={syncStatus}
+      onSyncDevTo={() => loadPosts(true)}
       onNew={handleNew}
       onEdit={handleEdit}
       onDelete={handleDelete}

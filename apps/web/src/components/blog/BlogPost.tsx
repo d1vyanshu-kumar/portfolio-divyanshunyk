@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from "react";
 import {
   supabase,
+  isUuid,
   getComments,
+  getDevToComments,
   getLikeCount,
   hasLiked,
   toggleLike,
@@ -12,6 +14,7 @@ import {
   CATEGORIES,
   type Post,
   type Comment,
+  type DevToComment,
   type PostImage,
 } from "@/lib/supabase";
 import { generateHTML } from "@tiptap/core";
@@ -36,9 +39,19 @@ const TIPTAP_EXTENSIONS = [
   Typography,
 ];
 
+function resolveSlugFromLocation(propSlug?: string): string {
+  if (propSlug && propSlug.trim()) return propSlug.trim();
+  if (typeof window === "undefined") return "";
+  const querySlug = new URLSearchParams(window.location.search).get("slug");
+  if (querySlug && querySlug.trim()) return querySlug.trim();
+  const path = window.location.pathname.replace(/^\/blog\/?/, "").replace(/\/$/, "");
+  if (!path || path === "read") return "";
+  return decodeURIComponent(path);
+}
+
 function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
-  const m = Math.floor(diff / 60000);
+  const m = Math.max(0, Math.floor(diff / 60000));
   if (m < 60) return `${m}m ago`;
   const h = Math.floor(m / 60);
   if (h < 24) return `${h}h ago`;
@@ -52,7 +65,7 @@ function ImageAlbum({ images }: { images: PostImage[] }) {
   if (images.length === 0) return null;
   return (
     <section className="post-album">
-      <h3 className="post-album-title">📸 Gallery</h3>
+      <h3 className="post-album-title">Gallery</h3>
       <div className={`album-grid album-grid-${Math.min(images.length, 3)}`}>
         {images.map((img) => (
           <button
@@ -104,6 +117,7 @@ function LikeButton({ postId }: { postId: string }) {
   const [animating, setAnimating] = useState(false);
 
   useEffect(() => {
+    if (!isUuid(postId)) return;
     getFingerprint().then(async (fingerprint) => {
       setFp(fingerprint);
       const [c, l] = await Promise.all([
@@ -113,12 +127,10 @@ function LikeButton({ postId }: { postId: string }) {
       setCount(c);
       setLiked(l);
     });
-
-    return undefined;
   }, [postId]);
 
   const handleLike = async () => {
-    if (!fp) return;
+    if (!fp || !isUuid(postId)) return;
     setAnimating(true);
     try {
       const nextLiked = await toggleLike(postId, fp);
@@ -153,6 +165,7 @@ function CommentSection({ postId }: { postId: string }) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!isUuid(postId)) return;
     getComments(postId).then(setComments);
     const channel = supabase
       .channel(`comments-${postId}`)
@@ -183,7 +196,7 @@ function CommentSection({ postId }: { postId: string }) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !text.trim()) return;
+    if (!name.trim() || !text.trim() || !isUuid(postId)) return;
     setSubmitting(true);
     await addComment(postId, name.trim(), text.trim());
     setName("");
@@ -252,18 +265,158 @@ function CommentSection({ postId }: { postId: string }) {
   );
 }
 
-export default function BlogPost({ slug }: { slug: string }) {
-  const [post, setPost] = useState<Post | null>(null);
-  const [images, setImages] = useState<PostImage[]>([]);
-  const [loading, setLoading] = useState(true);
+function DevToCommentThread({
+  comments,
+  depth = 0,
+}: {
+  comments: DevToComment[];
+  depth?: number;
+}) {
+  if (!comments.length) return null;
+  return (
+    <>
+      {comments.map((c) => (
+        <div
+          key={c.id}
+          className="comment-thread-group"
+          style={depth > 0 ? { marginLeft: "28px", marginTop: "8px" } : undefined}
+        >
+          <div className="comment-item">
+            {c.author_avatar ? (
+              <img
+                src={c.author_avatar}
+                alt={c.author_name}
+                className="comment-avatar comment-avatar-img"
+                loading="lazy"
+              />
+            ) : (
+              <div className="comment-avatar">
+                {c.author_name[0]?.toUpperCase() || "D"}
+              </div>
+            )}
+            <div className="comment-bubble">
+              <div className="comment-meta">
+                <strong className="comment-author">{c.author_name}</strong>
+                {c.author_username && (
+                  <span className="comment-handle">@{c.author_username}</span>
+                )}
+                <span className="comment-time">{timeAgo(c.created_at)}</span>
+              </div>
+              <div
+                className="comment-text devto-comment-html"
+                dangerouslySetInnerHTML={{ __html: c.body_html }}
+              />
+            </div>
+          </div>
+          {c.children?.length > 0 && (
+            <DevToCommentThread comments={c.children} depth={depth + 1} />
+          )}
+        </div>
+      ))}
+    </>
+  );
+}
+
+function DevToDiscussionSection({
+  articleId,
+  externalUrl,
+  commentCount,
+}: {
+  articleId: string;
+  externalUrl?: string;
+  commentCount: number;
+}) {
+  const [comments, setComments] = useState<DevToComment[]>([]);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    if (!slug) return;
-    getPostBySlug(slug).then((p) => {
-      setPost(p);
-      if (p) getPostImages(p.id).then(setImages).catch(() => {});
+    getDevToComments(articleId)
+      .then(setComments)
+      .finally(() => setLoaded(true));
+  }, [articleId]);
+
+  const count = Math.max(comments.length, commentCount);
+
+  return (
+    <section className="comment-section">
+      <div className="comment-section-head">
+        <h3 className="comment-section-title">
+          {count > 0
+            ? `${count} Dev.to Comment${count !== 1 ? "s" : ""}`
+            : "Discussion on Dev.to"}
+        </h3>
+        {externalUrl && (
+          <a
+            href={`${externalUrl}#comments`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="devto-reply-link"
+          >
+            Reply on Dev.to ↗
+          </a>
+        )}
+      </div>
+
+      {!loaded ? (
+        <p className="comment-loading-note">Loading live Dev.to discussion...</p>
+      ) : comments.length > 0 ? (
+        <div className="comments-list">
+          <DevToCommentThread comments={comments} />
+        </div>
+      ) : (
+        <p className="comment-loading-note">
+          No comments yet on Dev.to. Start the conversation on the original thread.
+        </p>
+      )}
+    </section>
+  );
+}
+
+export default function BlogPost({
+  slug = "",
+  initialPost = null,
+}: {
+  slug?: string;
+  initialPost?: Post | null;
+}) {
+  const [resolvedSlug, setResolvedSlug] = useState<string>(slug);
+  const [post, setPost] = useState<Post | null>(initialPost);
+  const [images, setImages] = useState<PostImage[]>([]);
+  const [loading, setLoading] = useState(!initialPost);
+
+  useEffect(() => {
+    const activeSlug = resolveSlugFromLocation(slug);
+    setResolvedSlug(activeSlug);
+    if (!activeSlug) {
       setLoading(false);
-    });
+      return;
+    }
+
+    let active = true;
+    getPostBySlug(activeSlug)
+      .then((p) => {
+        if (!active) return;
+        if (p) {
+          setPost(p);
+          if (typeof document !== "undefined" && p.title) {
+            document.title = `${p.title} · Divyanshu Kumar`;
+          }
+          if (isUuid(p.id)) {
+            getPostImages(p.id)
+              .then((imgs) => {
+                if (active) setImages(imgs);
+              })
+              .catch(() => {});
+          }
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [slug]);
 
   if (loading) {
@@ -286,7 +439,11 @@ export default function BlogPost({ slug }: { slug: string }) {
       <div className="post-not-found">
         <span className="post-not-found-emoji">🌌</span>
         <h1>Post not found</h1>
-        <p>This post may have been removed or the URL is wrong.</p>
+        <p>
+          {resolvedSlug
+            ? `No published article matched "${resolvedSlug}".`
+            : "This post may have been removed or the URL is wrong."}
+        </p>
         <a href="/blog" className="post-back-link">
           ← Back to Blog
         </a>
@@ -294,7 +451,9 @@ export default function BlogPost({ slug }: { slug: string }) {
     );
   }
 
-  const cat = CATEGORIES[post.category];
+  const cat = CATEGORIES[post.category] || CATEGORIES.lifemode;
+  const isNativeUuid = isUuid(post.id);
+  const showDevToBanner = post.platform === "devto" || Boolean(post.external_url);
 
   const contentHTML = (() => {
     try {
@@ -346,20 +505,84 @@ export default function BlogPost({ slug }: { slug: string }) {
         </div>
         <h1 className="post-full-title">{post.title}</h1>
         {post.excerpt && <p className="post-full-excerpt">{post.excerpt}</p>}
+
+        {showDevToBanner && (
+          <div className="devto-banner">
+            <div className="devto-banner-left">
+              <span className="devto-badge">
+                {post.platform === "devto" ? "DEV.TO ARTICLE" : "CROSS-POSTED TO DEV.TO"}
+              </span>
+              <span className="devto-sync-note">
+                Synced with Dev.to (@d1vyanshukumar) &middot; {post.positive_reactions_count ?? 0} reactions &middot; {post.comments_count ?? 0} comments
+              </span>
+            </div>
+            {post.external_url && (
+              <a
+                href={post.external_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="devto-external-btn"
+              >
+                <span>Discuss on Dev.to</span>
+                <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M4 12L12 4M6 4h6v6" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </a>
+            )}
+          </div>
+        )}
+
         {contentHTML && (
           <div
             className="post-full-content tiptap-content"
             dangerouslySetInnerHTML={{ __html: contentHTML }}
           />
         )}
+
+        {post.tags && post.tags.length > 0 && (
+          <div className="post-full-tags" aria-label="Article tags">
+            {post.tags.map((tag) => (
+              <span key={tag} className="post-tag-chip">
+                #{tag}
+              </span>
+            ))}
+          </div>
+        )}
+
         <ImageAlbum images={images} />
+
         <div className="post-full-actions">
-          <LikeButton postId={post.id} />
+          {isNativeUuid ? (
+            <LikeButton postId={post.id} />
+          ) : post.external_url ? (
+            <a
+              href={post.external_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="like-btn"
+            >
+              <span className="like-heart" aria-hidden="true">♥</span>
+              <span className="like-count">{post.positive_reactions_count ?? 0}</span>
+              <span className="like-label">React on Dev.to ↗</span>
+            </a>
+          ) : (
+            <span />
+          )}
           <a href="/blog" className="post-back-link">
             ← Back to Blog
           </a>
         </div>
-        <CommentSection postId={post.id} />
+
+        {isNativeUuid ? (
+          <CommentSection postId={post.id} />
+        ) : (
+          <DevToDiscussionSection
+            articleId={post.devto_id || post.id}
+            externalUrl={post.external_url}
+            commentCount={post.comments_count ?? 0}
+          />
+        )}
+
         <SubscribeBox variant="compact" />
       </div>
     </article>

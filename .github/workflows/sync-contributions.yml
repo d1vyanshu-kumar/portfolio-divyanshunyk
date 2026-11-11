@@ -1,4 +1,4 @@
-name: Sync GitHub Contributions
+name: Sync GitHub & Dev.to Data
 
 on:
   schedule:
@@ -24,14 +24,23 @@ jobs:
       - name: Scrape latest GitHub contributions
         run: node scripts/sync-github-contributions.mjs
 
+      - name: Sync Dev.to published articles
+        run: node scripts/sync-devto-posts.mjs
+
       - name: Commit and push if changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -n "$(git status --porcelain apps/web/src/data/github-contributions.json)" ]; then
+          DEVTO_CHANGED="$(git status --porcelain apps/web/src/data/devto-posts.json)"
+          GH_CHANGED="$(git status --porcelain apps/web/src/data/github-contributions.json)"
+          if [ -n "$DEVTO_CHANGED" ]; then
+            git add apps/web/src/data/devto-posts.json apps/web/src/data/github-contributions.json
+            git commit -m "chore(blog): auto-sync dev.to articles and portfolio data"
+            git push
+          elif [ -n "$GH_CHANGED" ]; then
             git add apps/web/src/data/github-contributions.json
             git commit -m "chore(github): sync live contribution history [skip ci]"
             git push
           else
-            echo "No contribution changes detected."
+            echo "No sync changes detected."
           fi

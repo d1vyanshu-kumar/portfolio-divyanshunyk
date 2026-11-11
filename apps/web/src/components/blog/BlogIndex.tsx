@@ -51,13 +51,15 @@ function PostCard({ post }: { post: Post }) {
   const excerpt = extractExcerpt(post);
   const catColor = category?.color || "#b45309";
   const postUrl = `/blog/${post.slug}`;
+  const isDevToOrigin = post.platform === "devto";
+  const hasDevToLink = isDevToOrigin || Boolean(post.external_url);
 
   return (
-    <article className="post-card group">
+    <article className={`post-card group ${hasDevToLink ? "post-card-devto" : ""}`}>
       <a
         href={postUrl}
         className="post-card-hitbox"
-        aria-label={`Read note: ${post.title}`}
+        aria-label={`Read article: ${post.title}`}
       />
 
       {post.cover_image_url ? (
@@ -69,6 +71,11 @@ function PostCard({ post }: { post: Post }) {
             loading="lazy"
           />
           <div className="post-card-cover-overlay" />
+          {hasDevToLink && (
+            <div className="post-card-badge-devto" title={isDevToOrigin ? "Synced from Dev.to" : "Cross-posted to Dev.to"}>
+              <span>DEV.TO</span>
+            </div>
+          )}
         </div>
       ) : (
         <div
@@ -77,7 +84,7 @@ function PostCard({ post }: { post: Post }) {
         >
           <div className="post-card-strip-grid" aria-hidden="true" />
           <span className="post-card-strip-tag font-mono">
-            Log // {category?.label || post.category}
+            {hasDevToLink ? "DEV // Cross-Post" : `Log // ${category?.label || post.category}`}
           </span>
         </div>
       )}
@@ -93,6 +100,14 @@ function PostCard({ post }: { post: Post }) {
               {category?.label || post.category}
             </span>
           </span>
+
+          {hasDevToLink && (
+            <span className="platform-pill devto" title={isDevToOrigin ? "Synced from Dev.to" : "Cross-posted on Dev.to"}>
+              <span className="platform-dot" aria-hidden="true" />
+              <span>DEV</span>
+            </span>
+          )}
+
           <span className="post-meta-sep" aria-hidden="true">·</span>
           <time
             dateTime={post.published_at ?? undefined}
@@ -104,6 +119,15 @@ function PostCard({ post }: { post: Post }) {
           <span className="post-meta-time">
             {post.read_time_minutes} min read
           </span>
+
+          {(post.positive_reactions_count ?? 0) > 0 && (
+            <>
+              <span className="post-meta-sep" aria-hidden="true">·</span>
+              <span className="post-meta-reactions" title={`${post.positive_reactions_count} reactions on Dev.to`}>
+                <span className="reaction-heart" aria-hidden="true">♥</span> {post.positive_reactions_count}
+              </span>
+            </>
+          )}
         </div>
 
         <h2 className="post-card-title">
@@ -116,12 +140,28 @@ function PostCard({ post }: { post: Post }) {
 
         <div className="post-card-foot">
           <span className="post-read-link">
-            <span>Read Note</span>
+            <span>Read Article</span>
             <span className="post-read-arrow" aria-hidden="true">→</span>
           </span>
-          <span className="post-foot-meta font-mono">
-            Pub // {post.slug}
-          </span>
+          {post.external_url ? (
+            <a
+              href={post.external_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="post-foot-meta font-mono devto-ext-pill"
+              title="Open discussion on Dev.to"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <span>dev.to</span>
+              <svg viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M4 12L12 4M6 4h6v6" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </a>
+          ) : (
+            <span className="post-foot-meta font-mono">
+              Pub // {post.slug}
+            </span>
+          )}
         </div>
       </div>
     </article>
@@ -134,33 +174,30 @@ export default function BlogIndex({
   initialPosts?: Post[];
 }) {
   const [category, setCategory] = useState<Category | null>(null);
-  const [posts, setPosts] = useState<Post[]>(initialPosts);
-  const [loading, setLoading] = useState(false);
+  const [allPosts, setAllPosts] = useState<Post[]>(initialPosts);
 
   useEffect(() => {
     let isCurrent = true;
 
-    getPublishedPosts(category ?? undefined)
+    getPublishedPosts()
       .then((data) => {
-        if (isCurrent && data) {
-          setPosts(data);
+        if (isCurrent && data && data.length > 0) {
+          setAllPosts(data);
         }
       })
       .catch(() => {
-        if (isCurrent) {
-          setPosts([]);
-        }
-      })
-      .finally(() => {
-        if (isCurrent) {
-          setLoading(false);
-        }
+        // Retain static initialPosts cleanly if offline
       });
 
     return () => {
       isCurrent = false;
     };
-  }, [category]);
+  }, []);
+
+  const posts = category
+    ? allPosts.filter((p) => p.category === category)
+    : allPosts;
+  const loading = false;
 
   return (
     <div className="writing-index">
