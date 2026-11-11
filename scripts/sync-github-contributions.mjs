@@ -2,8 +2,8 @@
 /**
  * scripts/sync-github-contributions.mjs
  *
- * Scrapes real-time contribution calendar data directly from GitHub public profile.
- * Does not require GITHUB_TOKEN and does not depend on cached third-party APIs.
+ * Fetches contribution calendar data from GitHub.
+ * Uses GraphQL API if GITHUB_TOKEN is set, otherwise scrapes the public profile.
  */
 
 import fs from "node:fs";
@@ -14,6 +14,76 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const outputPath = path.resolve(__dirname, "../apps/web/src/data/github-contributions.json");
 
 const username = "d1vyanshu-kumar";
+
+async function fetchViaGraphQL(token) {
+  const now = new Date();
+  const to = now.toISOString();
+  const from = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000).toISOString();
+
+  const query = `query($username: String!, $from: DateTime!, $to: DateTime!) {
+    user(login: $username) {
+      contributionsCollection(from: $from, to: $to) {
+        contributionCalendar {
+          totalContributions
+          weeks {
+            contributionDays {
+              date
+              contributionCount
+              contributionLevel
+            }
+          }
+        }
+      }
+    }
+  }`;
+
+  const res = await fetch("https://api.github.com/graphql", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      "User-Agent": "portfolio-sync-script",
+    },
+    body: JSON.stringify({
+      query,
+      variables: { username, from, to },
+    }),
+  });
+
+  if (!res.ok) throw new Error(`GraphQL API returned ${res.status}`);
+
+  const json = await res.json();
+  if (json.errors) throw new Error(json.errors[0].message);
+
+  const calendar = json?.data?.user?.contributionsCollection?.contributionCalendar;
+  if (!calendar) throw new Error("No calendar data in response");
+
+  const levelMap = {
+    NONE: 0,
+    FIRST_QUARTILE: 1,
+    SECOND_QUARTILE: 2,
+    THIRD_QUARTILE: 3,
+    FOURTH_QUARTILE: 4,
+  };
+
+  const days = [];
+  for (const week of calendar.weeks) {
+    for (const day of week.contributionDays) {
+      days.push({
+        date: day.date,
+        count: day.contributionCount,
+        level: levelMap[day.contributionLevel] ?? 0,
+      });
+    }
+  }
+
+  days.sort((a, b) => a.date.localeCompare(b.date));
+
+  return {
+    total: { lastYear: calendar.totalContributions },
+    contributions: days,
+  };
+}
 
 export async function fetchLiveContributions(user = username) {
   const url = `https://github.com/users/${user}/contributions`;
@@ -31,11 +101,9 @@ export async function fetchLiveContributions(user = username) {
 
   const html = await res.text();
 
-  // 1. Total contribution count
   const countMatch = html.match(/id="js-contribution-activity-description"[^>]*>\s*([0-9,]+)\s*contributions/i);
   const total = countMatch ? parseInt(countMatch[1].replace(/,/g, ""), 10) : 0;
 
-  // 2. Map tooltips (id -> count)
   const tooltips = new Map();
   const tipRegex = /<tool-tip[^>]*for="([^"]+)"[^>]*>([^<]+)<\/tool-tip>/g;
   let tm;
@@ -46,7 +114,6 @@ export async function fetchLiveContributions(user = username) {
     tooltips.set(tm[1], count);
   }
 
-  // 3. Parse day cells
   const cellRegex = /<td[^>]*class="[^"]*ContributionCalendar-day[^"]*"[^>]*>/g;
   let cm;
   const days = [];
@@ -77,9 +144,25 @@ export async function fetchLiveContributions(user = username) {
 
 async function run() {
   try {
-    console.log(`[sync-github-contributions] Fetching live contributions for ${username}...`);
-    const data = await fetchLiveContributions();
-    console.log(`[sync-github-contributions] Fetched ${data.total.lastYear} contributions across ${data.contributions.length} days.`);
+    const token = process.env.GITHUB_TOKEN;
+    let data;
+
+    if (token) {
+      console.log(`[sync-github-contributions] Using GraphQL API for ${username}...`);
+      try {
+        data = await fetchViaGraphQL(token);
+        console.log(`[sync-github-contributions] GraphQL: ${data.total.lastYear} contributions, ${data.contributions.length} days.`);
+      } catch (err) {
+        console.warn(`[sync-github-contributions] GraphQL failed: ${err.message}, falling back to HTML scrape`);
+        data = null;
+      }
+    }
+
+    if (!data) {
+      console.log(`[sync-github-contributions] Using HTML scrape for ${username}...`);
+      data = await fetchLiveContributions();
+      console.log(`[sync-github-contributions] Scraped ${data.total.lastYear} contributions across ${data.contributions.length} days.`);
+    }
 
     fs.writeFileSync(outputPath, JSON.stringify(data, null, 2) + "\n");
     console.log(`[sync-github-contributions] Wrote updated data to ${outputPath}`);
