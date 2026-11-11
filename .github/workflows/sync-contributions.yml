@@ -24,11 +24,13 @@ jobs:
           node-version: 22
 
       - name: Scrape latest GitHub contributions
+        env:
+          GITHUB_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
         run: node scripts/sync-github-contributions.mjs
 
       - name: Refresh GitHub PR stats
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
         run: node scripts/fetch-github-data.mjs
 
       - name: Sync Dev.to published articles
