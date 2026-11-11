@@ -2,9 +2,11 @@ name: Sync GitHub, Dev.to & Medium Data
 
 on:
   schedule:
-    # Runs automatically every 6 hours
-    - cron: '0 */6 * * *'
+    - cron: '15 */6 * * *'
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/sync-contributions.yml'
 
 permissions:
   contents: write
@@ -41,13 +43,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           BLOG_CHANGED="$(git status --porcelain apps/web/src/data/devto-posts.json apps/web/src/data/medium-posts.json)"
           GH_CHANGED="$(git status --porcelain apps/web/src/data/github-contributions.json apps/web/src/data/github.json)"
-          if [ -n "$BLOG_CHANGED" ]; then
-            git add apps/web/src/data/devto-posts.json apps/web/src/data/medium-posts.json apps/web/src/data/github-contributions.json
-            git commit -m "chore(blog): auto-sync dev.to and medium articles"
-            git push
-          elif [ -n "$GH_CHANGED" ]; then
-            git add apps/web/src/data/github-contributions.json apps/web/src/data/github.json
-            git commit -m "chore(github): sync live contribution history [skip ci]"
+          if [ -n "$BLOG_CHANGED" ] || [ -n "$GH_CHANGED" ]; then
+            git add apps/web/src/data/devto-posts.json apps/web/src/data/medium-posts.json apps/web/src/data/github-contributions.json apps/web/src/data/github.json
+            git commit -m "sync data from github, devto, medium"
             git push
           else
             echo "No sync changes detected."
