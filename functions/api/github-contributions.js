@@ -11,15 +11,18 @@
 
 const USERNAME = "d1vyanshu-kumar";
 
-// 1. GraphQL API — real-time contribution calendar
+// 1. GraphQL API — real-time contribution calendar (includes private contributions)
 async function fetchViaGraphQL(token) {
   const now = new Date();
   const to = now.toISOString();
   const from = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000).toISOString();
 
+  // restrictedContributionsCount = private contributions not shown publicly
+  // Adding it to totalContributions gives the real count the user sees when logged in
   const query = `query($username: String!, $from: DateTime!, $to: DateTime!) {
     user(login: $username) {
       contributionsCollection(from: $from, to: $to) {
+        restrictedContributionsCount
         contributionCalendar {
           totalContributions
           weeks {
@@ -50,8 +53,14 @@ async function fetchViaGraphQL(token) {
   if (!res.ok) return null;
 
   const json = await res.json();
-  const calendar = json?.data?.user?.contributionsCollection?.contributionCalendar;
+  const collection = json?.data?.user?.contributionsCollection;
+  if (!collection) return null;
+
+  const calendar = collection.contributionCalendar;
   if (!calendar) return null;
+
+  // Add private contributions to reach the real total the user sees on their profile
+  const privateCount = collection.restrictedContributionsCount ?? 0;
 
   const levelMap = {
     NONE: 0,
@@ -75,7 +84,7 @@ async function fetchViaGraphQL(token) {
   days.sort((a, b) => a.date.localeCompare(b.date));
 
   return {
-    total: { lastYear: calendar.totalContributions },
+    total: { lastYear: calendar.totalContributions + privateCount },
     contributions: days,
     _source: "graphql",
   };

@@ -20,9 +20,12 @@ async function fetchViaGraphQL(token) {
   const to = now.toISOString();
   const from = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000).toISOString();
 
+  // restrictedContributionsCount = private contributions not shown publicly
+  // Adding it to totalContributions matches the count the user sees when logged in
   const query = `query($username: String!, $from: DateTime!, $to: DateTime!) {
     user(login: $username) {
       contributionsCollection(from: $from, to: $to) {
+        restrictedContributionsCount
         contributionCalendar {
           totalContributions
           weeks {
@@ -55,8 +58,13 @@ async function fetchViaGraphQL(token) {
   const json = await res.json();
   if (json.errors) throw new Error(json.errors[0].message);
 
-  const calendar = json?.data?.user?.contributionsCollection?.contributionCalendar;
-  if (!calendar) throw new Error("No calendar data in response");
+  const collection = json?.data?.user?.contributionsCollection;
+  if (!collection) throw new Error("No calendar data in response");
+
+  const calendar = collection.contributionCalendar;
+  if (!calendar) throw new Error("No calendar in collection");
+
+  const privateCount = collection.restrictedContributionsCount ?? 0;
 
   const levelMap = {
     NONE: 0,
@@ -80,7 +88,7 @@ async function fetchViaGraphQL(token) {
   days.sort((a, b) => a.date.localeCompare(b.date));
 
   return {
-    total: { lastYear: calendar.totalContributions },
+    total: { lastYear: calendar.totalContributions + privateCount },
     contributions: days,
   };
 }
