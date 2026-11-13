@@ -1,9 +1,10 @@
 !function(){"use strict";
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   const docEl = document.documentElement;
-  let soundOn = false;
+  let soundOn = true;
   try {
-    soundOn = localStorage.getItem("sound") === "on";
+    const stored = localStorage.getItem("sound");
+    if (stored !== null) soundOn = stored === "on";
   } catch(e) {}
   docEl.classList.toggle("sound-off", !soundOn);
 

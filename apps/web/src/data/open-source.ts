@@ -547,6 +547,18 @@ export const mergedContributions: OpenSourceItem[] = [
 ];
 export const openContributions: OpenSourceItem[] = [
   {
+    "id": "pr-5277962168",
+    "kind": "pr",
+    "title": "Add host deployment showcase slides",
+    "repo": "kmos/debezium.github.io",
+    "url": "https://github.com/kmos/debezium.github.io/pull/1",
+    "state": "OPEN",
+    "org": "kmos",
+    "number": 1,
+    "createdAt": "2026-11-12T13:08:02Z",
+    "closedAt": null
+  },
+  {
     "id": "pr-4463196373",
     "kind": "pr",
     "title": "DDD-41: Host-Based Pipeline Deployment for the Debezium Platform GSoC'26",
