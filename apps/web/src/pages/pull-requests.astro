@@ -141,11 +141,34 @@ const allContributions = [...mergedContributions, ...openContributions, ...close
 </BaseLayout>
 
 <script>
+  interface LivePRItem {
+    id: string;
+    kind: "pr" | "issue";
+    title: string;
+    repo: string;
+    url: string;
+    state: "MERGED" | "OPEN" | "CLOSED";
+    org: string;
+    number: number;
+    createdAt?: string;
+    closedAt?: string | null;
+  }
+
+  function escapeHtml(str: string): string {
+    return str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
   function initPullRequestsPage() {
     const searchInput = document.getElementById("pr-search") as HTMLInputElement | null;
-    const items = Array.from(document.querySelectorAll(".pr-archive-item")) as HTMLElement[];
+    let items = Array.from(document.querySelectorAll(".pr-archive-item")) as HTMLElement[];
     const emptyState = document.getElementById("pr-empty-state");
     const filterButtons = Array.from(document.querySelectorAll(".filter-pill")) as HTMLButtonElement[];
+    const container = document.getElementById("pr-items-container");
 
     let currentFilter = "all";
     let searchQuery = "";
@@ -225,6 +248,134 @@ const allContributions = [...mergedContributions, ...openContributions, ...close
         applyFilters();
       });
     }
+
+    // Live sync from Cloudflare edge function
+    fetch(`/api/github-prs?_t=${Date.now()}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data || !Array.isArray(data.items) || data.items.length === 0 || !container) return;
+
+        // 1. Update header subtitle with live count and org count
+        const subtitleEl = document.querySelector(".pr-archive-subtitle");
+        if (subtitleEl && typeof data.total === "number" && typeof data.totalOrgs === "number") {
+          subtitleEl.textContent = `Public GitHub archive : ${data.total} tracked pull requests and issues across ${data.totalOrgs} organizations`;
+        }
+
+        const syncStatusEl = document.querySelector("#live-sync-status .sync-text");
+        if (syncStatusEl && typeof data.total === "number") {
+          syncStatusEl.textContent = `Live synced with GitHub (${data.total} contributions)`;
+        }
+
+        // 2. Index existing items by normalized URL
+        const existingItems = Array.from(container.querySelectorAll(".pr-archive-item")) as HTMLElement[];
+        const byUrl = new Map<string, HTMLElement>();
+        existingItems.forEach((el) => {
+          const anchor = el.querySelector(".pr-item-anchor") as HTMLAnchorElement | null;
+          const href = anchor ? anchor.href : "";
+          if (href) {
+            byUrl.set(href.replace(/\/$/, "").toLowerCase(), el);
+          }
+        });
+
+        // Copy Astro scope attributes so scoped styling attaches
+        const refEl = existingItems[0];
+        const scopeAttrs: { name: string; value: string }[] = [];
+        if (refEl) {
+          for (const attr of Array.from(refEl.attributes)) {
+            if (attr.name.startsWith("data-astro-cid")) {
+              scopeAttrs.push({ name: attr.name, value: attr.value });
+            }
+          }
+        }
+
+        // 3. Reconcile live items
+        const newlyAdded: HTMLElement[] = [];
+
+        data.items.forEach((item: LivePRItem) => {
+          const canonical = (item.url || "").replace(/\/$/, "").toLowerCase();
+          const existing = byUrl.get(canonical);
+
+          if (existing) {
+            // Update state if changed
+            const liveState = item.state.toLowerCase();
+            if (existing.dataset.status !== liveState) {
+              existing.dataset.status = liveState;
+              const dot = existing.querySelector(".pr-status-indicator");
+              if (dot) {
+                dot.className = `pr-status-indicator ${liveState}`;
+              }
+              const tag = existing.querySelector(".pr-state-tag");
+              if (tag) {
+                tag.className = `pr-state-tag ${liveState}`;
+                tag.textContent = item.state;
+              }
+            }
+          } else {
+            // Brand new PR / Issue — render and queue
+            const article = document.createElement("article");
+            article.className = "pr-archive-item";
+            article.dataset.status = item.state.toLowerCase();
+            article.dataset.kind = item.kind;
+            article.dataset.repo = item.repo.toLowerCase();
+            article.dataset.title = item.title.toLowerCase();
+            article.dataset.org = item.org.toLowerCase();
+            article.dataset.id = item.id;
+            for (const sa of scopeAttrs) article.setAttribute(sa.name, sa.value);
+
+            const scopeStr = scopeAttrs.map((a) => `${a.name}="${a.value}"`).join(" ");
+            const kindTag =
+              item.kind === "issue"
+                ? `<span class="pr-kind-tag issue-${item.state.toLowerCase()}" ${scopeStr}>ISSUE</span>`
+                : "";
+
+            article.innerHTML = `
+              <a
+                href="${item.url}"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="pr-item-anchor"
+                aria-label="View ${item.kind === 'issue' ? 'Issue' : 'Pull Request'} #${item.number}: ${escapeHtml(item.title)}"
+                ${scopeStr}
+              >
+                <div class="pr-top-line" ${scopeStr}>
+                  <span class="pr-status-indicator ${item.state.toLowerCase()}" aria-hidden="true" ${scopeStr}></span>
+                  <h2 class="pr-item-title" ${scopeStr}>${escapeHtml(item.title)}</h2>
+                  ${kindTag}
+                  <span class="pr-item-number" ${scopeStr}>#${item.number}</span>
+                </div>
+
+                <div class="pr-meta-row" ${scopeStr}>
+                  <span class="pr-item-repo" ${scopeStr}>${escapeHtml(item.repo)}</span>
+                  <span class="pr-item-sep" aria-hidden="true" ${scopeStr}>&middot;</span>
+                  <span class="pr-item-org" ${scopeStr}>${escapeHtml(item.org)}</span>
+                  <span class="pr-item-sep" aria-hidden="true" ${scopeStr}>&middot;</span>
+                  <span class="pr-state-tag ${item.state.toLowerCase()}" ${scopeStr}>${item.state}</span>
+                  <div class="pr-link-action" ${scopeStr}>
+                    <span>View on GitHub</span>
+                    <svg viewBox="0 0 16 16" class="pr-out-icon" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M4 12L12 4M6 4h6v6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </div>
+                </div>
+              </a>
+              <div class="pr-item-divider" aria-hidden="true" ${scopeStr}></div>
+            `;
+            newlyAdded.push(article);
+          }
+        });
+
+        // Prepend new elements at top
+        if (newlyAdded.length > 0) {
+          for (let i = newlyAdded.length - 1; i >= 0; i--) {
+            container.insertBefore(newlyAdded[i], container.firstChild);
+          }
+        }
+
+        // Re-query items and apply filters
+        items = Array.from(container.querySelectorAll(".pr-archive-item")) as HTMLElement[];
+        applyFilters();
+      })
+      .catch(() => {});
   }
 
   if (document.readyState === "loading") {
@@ -232,6 +383,7 @@ const allContributions = [...mergedContributions, ...openContributions, ...close
   } else {
     initPullRequestsPage();
   }
+  document.addEventListener("astro:page-load", initPullRequestsPage);
 </script>
 
 <style>
@@ -496,16 +648,16 @@ const allContributions = [...mergedContributions, ...openContributions, ...close
     flex-direction: column;
   }
 
-  .pr-archive-item {
+  :global(.pr-archive-item) {
     position: relative;
     transition: background-color 0.18s ease;
   }
 
-  .pr-archive-item:hover {
+  :global(.pr-archive-item:hover) {
     background: var(--hover);
   }
 
-  .pr-item-anchor {
+  :global(.pr-item-anchor) {
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -514,13 +666,13 @@ const allContributions = [...mergedContributions, ...openContributions, ...close
     color: inherit;
   }
 
-  .pr-top-line {
+  :global(.pr-top-line) {
     display: flex;
     align-items: baseline;
     gap: 10px;
   }
 
-  .pr-status-indicator {
+  :global(.pr-status-indicator) {
     width: 7.5px;
     height: 7.5px;
     border-radius: 50%;
@@ -528,22 +680,22 @@ const allContributions = [...mergedContributions, ...openContributions, ...close
     transform: translateY(-1px);
   }
 
-  .pr-status-indicator.merged {
+  :global(.pr-status-indicator.merged) {
     background: #a855f7;
     box-shadow: 0 0 6px rgba(168, 85, 247, 0.5);
   }
 
-  .pr-status-indicator.open {
+  :global(.pr-status-indicator.open) {
     background: #10b981;
     box-shadow: 0 0 6px rgba(16, 185, 129, 0.5);
   }
 
-  .pr-status-indicator.closed {
+  :global(.pr-status-indicator.closed) {
     background: #f43f5e;
     box-shadow: 0 0 6px rgba(244, 63, 94, 0.5);
   }
 
-  .pr-item-title {
+  :global(.pr-item-title) {
     font-size: 14.5px;
     font-weight: 500;
     line-height: 1.4;
@@ -554,12 +706,12 @@ const allContributions = [...mergedContributions, ...openContributions, ...close
     transition: color 0.18s;
   }
 
-  .pr-item-anchor:hover .pr-item-title {
+  :global(.pr-item-anchor:hover .pr-item-title) {
     text-decoration: underline;
     text-underline-offset: 3px;
   }
 
-  .pr-kind-tag {
+  :global(.pr-kind-tag) {
     font: 700 9px/1 var(--mono);
     padding: 2px 5px;
     border-radius: 3px;
@@ -567,24 +719,24 @@ const allContributions = [...mergedContributions, ...openContributions, ...close
     text-transform: uppercase;
   }
 
-  .pr-kind-tag.issue-open {
+  :global(.pr-kind-tag.issue-open) {
     background: rgba(16, 185, 129, 0.12);
     color: #10b981;
     border: 1px solid rgba(16, 185, 129, 0.3);
   }
 
-  .pr-kind-tag.issue-closed {
+  :global(.pr-kind-tag.issue-closed) {
     background: rgba(244, 63, 94, 0.12);
     color: #f43f5e;
     border: 1px solid rgba(244, 63, 94, 0.3);
   }
 
-  .pr-item-number {
+  :global(.pr-item-number) {
     font: 500 11.5px/1 var(--mono);
     color: var(--soft);
   }
 
-  .pr-meta-row {
+  :global(.pr-meta-row) {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -593,19 +745,19 @@ const allContributions = [...mergedContributions, ...openContributions, ...close
     color: var(--muted);
   }
 
-  .pr-item-repo {
+  :global(.pr-item-repo) {
     color: var(--fg-2);
   }
 
-  .pr-item-sep {
+  :global(.pr-item-sep) {
     color: var(--line-2);
   }
 
-  .pr-item-org {
+  :global(.pr-item-org) {
     color: var(--soft);
   }
 
-  .pr-state-tag {
+  :global(.pr-state-tag) {
     font: 600 10px/1 var(--mono);
     padding: 2px 6px;
     border-radius: 4px;
@@ -613,25 +765,25 @@ const allContributions = [...mergedContributions, ...openContributions, ...close
     letter-spacing: 0.04em;
   }
 
-  .pr-state-tag.merged {
+  :global(.pr-state-tag.merged) {
     background: rgba(168, 85, 247, 0.12);
     color: #a855f7;
     border: 1px solid rgba(168, 85, 247, 0.3);
   }
 
-  .pr-state-tag.open {
+  :global(.pr-state-tag.open) {
     background: rgba(16, 185, 129, 0.12);
     color: #10b981;
     border: 1px solid rgba(16, 185, 129, 0.3);
   }
 
-  .pr-state-tag.closed {
+  :global(.pr-state-tag.closed) {
     background: rgba(244, 63, 94, 0.12);
     color: #f43f5e;
     border: 1px solid rgba(244, 63, 94, 0.3);
   }
 
-  .pr-link-action {
+  :global(.pr-link-action) {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -641,21 +793,21 @@ const allContributions = [...mergedContributions, ...openContributions, ...close
     transition: color 0.18s;
   }
 
-  .pr-item-anchor:hover .pr-link-action {
+  :global(.pr-item-anchor:hover .pr-link-action) {
     color: var(--fg);
   }
 
-  .pr-out-icon {
+  :global(.pr-out-icon) {
     width: 11px;
     height: 11px;
     transition: transform 0.2s var(--spring);
   }
 
-  .pr-item-anchor:hover .pr-out-icon {
+  :global(.pr-item-anchor:hover .pr-out-icon) {
     transform: translate(2px, -2px);
   }
 
-  .pr-item-divider {
+  :global(.pr-item-divider) {
     position: absolute;
     bottom: 0;
     left: 18px;

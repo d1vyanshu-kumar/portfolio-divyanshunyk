@@ -10,7 +10,7 @@ const topClosed = closedContributions.slice(0, 5);
   <div class="oss-heading-box">
     <div class="oss-head-left">
       <h2 class="oss-main-heading">Open Source Contributions</h2>
-      <span class="oss-badge">Across 14 Organizations</span>
+      <span class="oss-badge" id="oss-orgs-badge">Across 15 Organizations</span>
     </div>
 
     <!-- Tactile Segmented Status Board -->
@@ -232,6 +232,18 @@ const topClosed = closedContributions.slice(0, 5);
         }
       });
     });
+
+    // Live-sync total organizations badge from edge API
+    fetch(`/api/github-prs?_t=${Date.now()}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data) return;
+        const orgsBadge = document.getElementById("oss-orgs-badge");
+        if (orgsBadge && typeof data.totalOrgs === "number") {
+          orgsBadge.textContent = `Across ${data.totalOrgs} Organizations`;
+        }
+      })
+      .catch(() => {});
   }
 
   if (document.readyState === "loading") {
@@ -239,6 +251,7 @@ const topClosed = closedContributions.slice(0, 5);
   } else {
     initOssBoard();
   }
+  document.addEventListener("astro:page-load", initOssBoard);
 </script>
 
 <style>
