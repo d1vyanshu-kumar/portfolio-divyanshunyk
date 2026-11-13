@@ -49,7 +49,11 @@ async function fetchGitHubData() {
     }
 
     const prsData = await prsRes.json();
-    const items = prsData.items || [];
+    const items = (prsData.items || []).filter((it) => {
+      const url = it.html_url || "";
+      const repoUrl = it.repository_url || "";
+      return !url.includes("Aarti-panchal01") && !repoUrl.includes("Aarti-panchal01");
+    });
 
     const mergedPrs = items.filter((pr) => pr.pull_request?.merged_at);
     const orgsSet = new Set();

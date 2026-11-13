@@ -61,7 +61,12 @@ export async function onRequestGet(context) {
     }
 
     const data = await res.json();
-    const rawItems = data.items || [];
+    // Exclude specified personal/private repositories from portfolio showcase
+    const rawItems = (data.items || []).filter((it) => {
+      const url = it.html_url || "";
+      const repoUrl = it.repository_url || "";
+      return !url.includes("Aarti-panchal01") && !repoUrl.includes("Aarti-panchal01");
+    });
 
     const orgsSet = new Set();
     const reposSet = new Set();

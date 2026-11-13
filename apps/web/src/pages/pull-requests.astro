@@ -255,6 +255,14 @@ const allContributions = [...mergedContributions, ...openContributions, ...close
       .then((data) => {
         if (!data || !Array.isArray(data.items) || data.items.length === 0 || !container) return;
 
+        // Clean up any excluded items from DOM
+        container.querySelectorAll(".pr-archive-item").forEach((el) => {
+          const anchor = el.querySelector(".pr-item-anchor") as HTMLAnchorElement | null;
+          if (anchor && anchor.href.includes("Aarti-panchal01")) {
+            el.remove();
+          }
+        });
+
         // 1. Update header subtitle with live count and org count
         const subtitleEl = document.querySelector(".pr-archive-subtitle");
         if (subtitleEl && typeof data.total === "number" && typeof data.totalOrgs === "number") {
