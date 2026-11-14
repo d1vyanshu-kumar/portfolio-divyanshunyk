@@ -453,7 +453,7 @@ function EditorPane({ post: initialPost, onSave, onBack }: EditorPaneProps) {
       const canonical =
         initialPost.platform === "devto" && initialPost.canonical_url
           ? initialPost.canonical_url
-          : `https://portfolio-divyanshunyk.pages.dev/blog/${slug.trim()}`;
+          : `https://divyanshukumar.me/blog/${slug.trim()}`;
 
       const syncNotes: string[] = [];
 
@@ -928,7 +928,7 @@ function EditorPane({ post: initialPost, onSave, onBack }: EditorPaneProps) {
                     className="post-view-btn"
                     style={{ fontSize: "11px", padding: "5px 9px" }}
                     onClick={() => {
-                      const url = `https://portfolio-divyanshunyk.pages.dev/blog/${slug.trim()}`;
+                      const url = `https://divyanshukumar.me/blog/${slug.trim()}`;
                       navigator.clipboard?.writeText(url).catch(() => {});
                       window.open("https://medium.com/p/import", "_blank", "noopener,noreferrer");
                       setSaveMsg("✓ Live URL copied! Paste into Medium Importer.");

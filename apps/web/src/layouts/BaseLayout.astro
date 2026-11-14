@@ -17,7 +17,7 @@ const {
   hasBack = false,
 } = Astro.props;
 
-const siteBase = Astro.site ?? "https://portfolio-divyanshunyk.pages.dev";
+const siteBase = Astro.site ?? "https://divyanshukumar.me";
 const canonicalURL = new URL(Astro.url.pathname, siteBase);
 const ogImageURL = image.startsWith("http")
   ? new URL(image)
