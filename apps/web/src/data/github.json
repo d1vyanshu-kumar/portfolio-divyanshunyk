@@ -1,29 +1,156 @@
 {
-  "_source": "seed",
-  "_note": "Verified against GitHub Search API on 2026-11-09. Refreshable with GITHUB_TOKEN via scripts/fetch-github-data.mjs.",
+  "_source": "api",
+  "_fetchedAt": "2026-11-14T17:58:13.596Z",
   "username": "d1vyanshu-kumar",
-  "totalPRs": 64,
-  "mergedPRs": 44,
-  "totalRepos": 31,
-  "totalOrgs": 14,
-  "languages": ["Java", "TypeScript", "JavaScript", "Python", "Go"],
-  "daysToFirstMerge": [
-    { "repo": "debezium/debezium", "org": "Debezium", "days": 14, "mergedPRs": 8 },
-    { "repo": "mit-cml/appinventor-sources", "org": "MIT App Inventor", "days": 18, "mergedPRs": 7 },
-    { "repo": "kubernetes-sigs/headlamp", "org": "Kubernetes SIGs", "days": 12, "mergedPRs": 1 },
-    { "repo": "cameri/nostream", "org": "nostream", "days": 6, "mergedPRs": 1 },
-    { "repo": "avniproject/avni-server", "org": "Avni", "days": 21, "mergedPRs": 3 }
+  "totalPRs": 67,
+  "mergedPRs": 46,
+  "totalRepos": 33,
+  "totalOrgs": 15,
+  "languages": [
+    "Java",
+    "TypeScript",
+    "JavaScript",
+    "Go",
+    "Rust"
+  ],
+  "repos": [
+    "kmos/debezium.github.io",
+    "d1vyanshu-kumar/portfolio-divyanshunyk",
+    "debezium/container-images",
+    "debezium/debezium-platform",
+    "debezium/debezium-examples",
+    "debezium/debezium.github.io",
+    "d1vyanshu-kumar/microservices-shop-frontend-master",
+    "d1vyanshu-kumar/notification-service",
+    "d1vyanshu-kumar/order-service",
+    "d1vyanshu-kumar/api-gateway",
+    "d1vyanshu-kumar/ProductServiceApp_MS",
+    "d1vyanshu-kumar/inventory-service",
+    "debezium/debezium-design-documents",
+    "cameri/nostream",
+    "debezium/debezium",
+    "opencost/opencost-ui",
+    "openkruise/kruise",
+    "kubernetes-sigs/headlamp",
+    "jenkinsci/jenkins",
+    "SusanRatiLane/appinventor-sources",
+    "d1vyanshu-kumar/GSoC_2025",
+    "mit-cml/appinventor-sources",
+    "c2siorg/imagelab",
+    "c2siorg/Webiu",
+    "c2siorg/GDB-UI",
+    "avniproject/avni-server",
+    "avniproject/avni-webapp",
+    "openwisp/netjsongraph.js",
+    "llaske/sugarizer",
+    "osl-incubator/scicookie",
+    "openwisp/openwisp-wifi-login-pages",
+    "openwisp/openwisp-radius",
+    "d1vyanshu-kumar/localrepo"
   ],
   "orgs": [
-    { "name": "Debezium", "prs": 10, "merged": 8, "language": "Java" },
-    { "name": "MIT App Inventor", "prs": 12, "merged": 9, "language": "Java" },
-    { "name": "Kubernetes SIGs", "prs": 2, "merged": 1, "language": "TypeScript" },
-    { "name": "nostream", "prs": 2, "merged": 1, "language": "TypeScript" },
-    { "name": "Avni (C4GT)", "prs": 5, "merged": 3, "language": "Java" },
-    { "name": "Sugarizer", "prs": 2, "merged": 1, "language": "JavaScript" },
-    { "name": "Webiu", "prs": 2, "merged": 1, "language": "TypeScript" },
-    { "name": "Kruise", "prs": 2, "merged": 0, "language": "Go" },
-    { "name": "ImageLab", "prs": 2, "merged": 1, "language": "Python" },
-    { "name": "GDB-UI", "prs": 2, "merged": 1, "language": "TypeScript" }
+    {
+      "name": "kmos"
+    },
+    {
+      "name": "d1vyanshu-kumar"
+    },
+    {
+      "name": "debezium"
+    },
+    {
+      "name": "cameri"
+    },
+    {
+      "name": "opencost"
+    },
+    {
+      "name": "openkruise"
+    },
+    {
+      "name": "kubernetes-sigs"
+    },
+    {
+      "name": "jenkinsci"
+    },
+    {
+      "name": "SusanRatiLane"
+    },
+    {
+      "name": "mit-cml"
+    },
+    {
+      "name": "c2siorg"
+    },
+    {
+      "name": "avniproject"
+    },
+    {
+      "name": "openwisp"
+    },
+    {
+      "name": "llaske"
+    },
+    {
+      "name": "osl-incubator"
+    }
+  ],
+  "recentMerged": [
+    {
+      "title": "testing sync issue for the PR",
+      "repo": "d1vyanshu-kumar/portfolio-divyanshunyk",
+      "url": "https://github.com/d1vyanshu-kumar/portfolio-divyanshunyk/pull/1",
+      "mergedAt": "2026-11-13T14:25:44Z",
+      "number": 1
+    },
+    {
+      "title": "Add host deployment showcase slides",
+      "repo": "kmos/debezium.github.io",
+      "url": "https://github.com/kmos/debezium.github.io/pull/1",
+      "mergedAt": "2026-11-13T13:11:30Z",
+      "number": 1
+    },
+    {
+      "title": "debezium/dbz#2632 Add blog post on host-based pipeline deployment for Debezium Platform",
+      "repo": "debezium/debezium.github.io",
+      "url": "https://github.com/debezium/debezium.github.io/pull/1315",
+      "mergedAt": "2026-11-03T10:16:19Z",
+      "number": 1315
+    },
+    {
+      "title": "Add local host deployment example for Debezium Platform",
+      "repo": "debezium/debezium-examples",
+      "url": "https://github.com/debezium/debezium-examples/pull/497",
+      "mergedAt": "2026-10-30T04:11:38Z",
+      "number": 497
+    },
+    {
+      "title": "debezium/dbz#2888 Synchronize host pipeline lifecycle status",
+      "repo": "debezium/debezium-platform",
+      "url": "https://github.com/debezium/debezium-platform/pull/630",
+      "mergedAt": "2026-10-27T15:47:19Z",
+      "number": 630
+    },
+    {
+      "title": "debezium/dbz#2860 Add Ansible tooling to Conductor images",
+      "repo": "debezium/container-images",
+      "url": "https://github.com/debezium/container-images/pull/522",
+      "mergedAt": "2026-10-27T11:31:43Z",
+      "number": 522
+    },
+    {
+      "title": "feat: Dockerize Angular frontend with Nginx reverse proxy",
+      "repo": "d1vyanshu-kumar/microservices-shop-frontend-master",
+      "url": "https://github.com/d1vyanshu-kumar/microservices-shop-frontend-master/pull/3",
+      "mergedAt": "2026-09-24T16:49:48Z",
+      "number": 3
+    },
+    {
+      "title": "feat: Premium dark-theme UI redesign with glassmorphism and 3D effects",
+      "repo": "d1vyanshu-kumar/microservices-shop-frontend-master",
+      "url": "https://github.com/d1vyanshu-kumar/microservices-shop-frontend-master/pull/2",
+      "mergedAt": "2026-09-23T12:32:03Z",
+      "number": 2
+    }
   ]
 }
