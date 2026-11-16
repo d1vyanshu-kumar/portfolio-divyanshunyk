@@ -1,9 +1,9 @@
 {
   "_source": "api",
-  "_fetchedAt": "2026-11-15T18:48:20.604Z",
+  "_fetchedAt": "2026-11-16T06:22:00.660Z",
   "username": "d1vyanshu-kumar",
   "totalPRs": 67,
-  "mergedPRs": 46,
+  "mergedPRs": 47,
   "totalRepos": 33,
   "totalOrgs": 15,
   "languages": [
@@ -97,6 +97,13 @@
   ],
   "recentMerged": [
     {
+      "title": "Add website link to host deployment showcase",
+      "repo": "kmos/debezium.github.io",
+      "url": "https://github.com/kmos/debezium.github.io/pull/5",
+      "mergedAt": "2026-11-15T21:26:17Z",
+      "number": 5
+    },
+    {
       "title": "testing sync issue for the PR",
       "repo": "d1vyanshu-kumar/portfolio-divyanshunyk",
       "url": "https://github.com/d1vyanshu-kumar/portfolio-divyanshunyk/pull/1",
@@ -144,13 +151,6 @@
       "url": "https://github.com/d1vyanshu-kumar/microservices-shop-frontend-master/pull/3",
       "mergedAt": "2026-09-24T16:49:48Z",
       "number": 3
-    },
-    {
-      "title": "feat: Premium dark-theme UI redesign with glassmorphism and 3D effects",
-      "repo": "d1vyanshu-kumar/microservices-shop-frontend-master",
-      "url": "https://github.com/d1vyanshu-kumar/microservices-shop-frontend-master/pull/2",
-      "mergedAt": "2026-09-23T12:32:03Z",
-      "number": 2
     }
   ]
 }
