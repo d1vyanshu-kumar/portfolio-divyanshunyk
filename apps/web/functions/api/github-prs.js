@@ -114,7 +114,15 @@ async function matchCache(request) {
     const url = new URL(request.url);
     const cacheKey = new Request(`${url.origin}${url.pathname}`, { method: "GET" });
     const cached = await caches.default.match(cacheKey);
-    return cached || null;
+    if (!cached) return null;
+
+    const headers = new Headers(cached.headers);
+    headers.set("X-Cache", "HIT");
+    return new Response(cached.body, {
+      status: cached.status,
+      statusText: cached.statusText,
+      headers,
+    });
   } catch {
     return null;
   }
@@ -136,13 +144,16 @@ export function onRequestOptions() {
 export async function onRequestHead(context) {
   const cached = await matchCache(context.request);
   if (cached) {
-    return new Response(null, { status: cached.status, headers: cached.headers });
+    const headers = new Headers(cached.headers);
+    headers.set("X-Cache", "HIT");
+    return new Response(null, { status: cached.status, headers });
   }
   return new Response(null, {
     status: 200,
     headers: {
       ...JSON_HEADERS,
       "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+      "X-Cache": "MISS",
     },
   });
 }
@@ -254,6 +265,7 @@ export async function onRequestGet(context) {
       headers: {
         ...JSON_HEADERS,
         "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+        "X-Cache": "MISS",
       },
     });
     putCache(context, context.request, response);

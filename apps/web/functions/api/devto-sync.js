@@ -104,7 +104,15 @@ async function matchCache(request, allowedParams = ["slug", "comments_id"]) {
     const cacheUrl = `${url.origin}${url.pathname}${queryString ? `?${queryString}` : ""}`;
     const cacheKey = new Request(cacheUrl, { method: "GET" });
     const cached = await caches.default.match(cacheKey);
-    return cached || null;
+    if (!cached) return null;
+
+    const headers = new Headers(cached.headers);
+    headers.set("X-Cache", "HIT");
+    return new Response(cached.body, {
+      status: cached.status,
+      statusText: cached.statusText,
+      headers,
+    });
   } catch {
     return null;
   }
@@ -133,13 +141,16 @@ export function onRequestOptions() {
 export async function onRequestHead(context) {
   const cached = await matchCache(context.request);
   if (cached) {
-    return new Response(null, { status: cached.status, headers: cached.headers });
+    const headers = new Headers(cached.headers);
+    headers.set("X-Cache", "HIT");
+    return new Response(null, { status: cached.status, headers });
   }
   return new Response(null, {
     status: 200,
     headers: {
       ...JSON_HEADERS,
       "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+      "X-Cache": "MISS",
     },
   });
 }
@@ -181,7 +192,7 @@ export async function onRequestGet(context) {
       const response = new Response(
         JSON.stringify({ comments: normalizeComments(Array.isArray(raw) ? raw : []) }),
         {
-          headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=300, s-maxage=3600" },
+          headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=300, s-maxage=3600", "X-Cache": "MISS" },
         },
       );
       putCache(context, request, response);
@@ -213,7 +224,7 @@ export async function onRequestGet(context) {
         });
       }
       const response = new Response(JSON.stringify({ post: normalizeArticle(detail, detail) }), {
-        headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=300, s-maxage=3600" },
+        headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=300, s-maxage=3600", "X-Cache": "MISS" },
       });
       putCache(context, request, response);
       return response;
@@ -248,7 +259,11 @@ export async function onRequestGet(context) {
         articles: valid.map((item) => normalizeArticle(item)),
       }),
       {
-        headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400" },
+        headers: {
+          ...JSON_HEADERS,
+          "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+          "X-Cache": "MISS",
+        },
       },
     );
     putCache(context, request, response);
