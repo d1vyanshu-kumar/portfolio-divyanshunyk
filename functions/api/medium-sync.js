@@ -4,7 +4,7 @@ const FEED_URL = `https://medium.com/feed/@${MEDIUM_USERNAME}`;
 const JSON_HEADERS = {
   "Content-Type": "application/json",
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
 };
 
@@ -58,45 +58,27 @@ function cleanMediumContent(rawHtml = "", title = "") {
 
   html = html.replace(
     /<p>\s*(#{1,4})\s+([^<]+)<\/p>/gi,
-    (_, hashes, headingText) => {
-      const level = Math.min(4, Math.max(2, hashes.length));
-      return `<h${level}>${headingText.trim()}</h${level}>`;
-    },
+    (_, hashes, text) => `<h${hashes.length + 1}>${text.trim()}</h${hashes.length + 1}>`,
   );
 
-  const normTitle = cleanText(title).toLowerCase().replace(/[^a-z0-9]+/g, "");
-  html = html.replace(/^\s*<h[1-4]>[^<]+<\/h[1-4]>\s*/i, "");
-  html = html.replace(/^\s*<p>([^<]{1,95})<\/p>\s*(?=<figure>)/i, (full, innerText) => {
-    const normInner = cleanText(innerText).toLowerCase().replace(/[^a-z0-9]+/g, "");
-    if (normInner && normTitle && (normInner === normTitle || normInner.includes("day") || normInner.includes("gsoc"))) {
-      return "";
-    }
-    return full;
-  });
-
-  if (coverImageUrl) {
-    html = html.replace(/^\s*<figure>\s*<img[^>]*>\s*(?:<figcaption>[\s\S]*?<\/figcaption>)?\s*<\/figure>\s*/i, "");
+  const cleanTitle = (title || "").trim();
+  if (cleanTitle) {
+    const escaped = cleanTitle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    html = html.replace(new RegExp(`^<h\\d>[\\s\\S]*?${escaped}[\\s\\S]*?<\\/h\\d>\\s*`, "i"), "");
+    html = html.replace(new RegExp(`^<p>[\\s\\S]*?${escaped}[\\s\\S]*?<\\/p>\\s*`, "i"), "");
   }
 
-  const plainBody = cleanText(html.replace(/<[^>]+>/g, " "));
-  const excerpt =
-    plainBody.length > 165 ? `${plainBody.slice(0, 162).trim()}...` : plainBody;
-  const words = plainBody ? plainBody.split(/\s+/).filter(Boolean).length : 120;
+  const plainText = cleanText(html.replace(/<[^>]+>/g, " "));
+  const excerpt = plainText.slice(0, 200).trim() + (plainText.length > 200 ? "..." : "");
 
-  return {
-    html: html.trim(),
-    coverImageUrl,
-    excerpt,
-    readTimeMinutes: Math.max(1, Math.ceil(words / 200)),
-  };
+  const wordCount = plainText.split(/\s+/).filter(Boolean).length;
+  const readTimeMinutes = Math.max(1, Math.round(wordCount / 200));
+
+  return { html, coverImageUrl, excerpt, readTimeMinutes };
 }
 
-function extractTagValue(block, tagName) {
-  const re = new RegExp(
-    `<${tagName}[^>]*>(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?<\\/${tagName}>`,
-    "i",
-  );
-  const m = block.match(re);
+function extractTagValue(block, tag) {
+  const m = block.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i"));
   return m ? m[1].trim() : "";
 }
 
@@ -146,26 +128,26 @@ export function onRequestOptions() {
   return new Response(null, { status: 204, headers: JSON_HEADERS });
 }
 
+export async function onRequestHead(context) {
+  const res = await onRequestGet(context);
+  return new Response(null, { status: res.status, headers: res.headers });
+}
+
 export async function onRequestGet({ request }) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3500);
+
   try {
     const url = new URL(request.url);
     const slug = url.searchParams.get("slug");
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3500);
-
-    let res;
-    try {
-      res = await fetch(FEED_URL, {
-        headers: {
-          "User-Agent": "Mozilla/5.0 (compatible; portfolio-blog-sync/1.0)",
-          Accept: "application/rss+xml, application/xml, text/xml",
-        },
-        signal: controller.signal,
-      });
-    } finally {
-      clearTimeout(timeout);
-    }
+    const res = await fetch(FEED_URL, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; portfolio-blog-sync/1.0)",
+        Accept: "application/rss+xml, application/xml, text/xml",
+      },
+      signal: controller.signal,
+    });
 
     if (!res.ok) {
       return new Response(JSON.stringify({ total: 0, articles: [] }), {
@@ -211,5 +193,7 @@ export async function onRequestGet({ request }) {
         "Cache-Control": "public, max-age=300, s-maxage=1800, stale-while-revalidate=86400",
       },
     });
+  } finally {
+    clearTimeout(timeout);
   }
 }

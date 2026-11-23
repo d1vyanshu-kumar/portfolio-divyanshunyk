@@ -2,7 +2,7 @@
  * Cloudflare Pages edge function: /api/github-stats
  *
  * Real-time GitHub PR/repo/org statistics from GitHub API with
- * resilient 3.5s timeout and edge-caching to eliminate 522 connection timeouts.
+ * resilient 3.5s timeout (covering headers + body) and edge-caching.
  */
 
 const USERNAME = "d1vyanshu-kumar";
@@ -10,14 +10,14 @@ const USERNAME = "d1vyanshu-kumar";
 const JSON_HEADERS = {
   "Content-Type": "application/json",
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
 };
 
 // Verified baseline stats to guarantee 100% uptime even if GitHub API is degraded
 const FALLBACK_STATS = {
   _source: "fallback-cache",
-  _fetchedAt: "2026-11-23T00:00:00.000Z",
+  _fetchedAt: "2026-11-23T06:00:00.000Z",
   username: USERNAME,
   totalPRs: 67,
   mergedPRs: 47,
@@ -26,11 +26,53 @@ const FALLBACK_STATS = {
   languages: ["Java", "TypeScript", "JavaScript", "Go", "Rust"],
   recentMerged: [
     {
-      title: "Add host-based pipeline deployment conductor support",
+      title: "Add website link to host deployment showcase",
+      repo: "kmos/debezium.github.io",
+      url: "https://github.com/kmos/debezium.github.io/pull/5",
+      mergedAt: "2026-11-15T21:26:17Z",
+      number: 5,
+    },
+    {
+      title: "Add host deployment showcase slides",
+      repo: "kmos/debezium.github.io",
+      url: "https://github.com/kmos/debezium.github.io/pull/1",
+      mergedAt: "2026-11-13T13:11:30Z",
+      number: 1,
+    },
+    {
+      title: "debezium/dbz#2632 Add blog post on host-based pipeline deployment for Debezium Platform",
+      repo: "debezium/debezium.github.io",
+      url: "https://github.com/debezium/debezium.github.io/pull/1315",
+      mergedAt: "2026-11-03T10:16:19Z",
+      number: 1315,
+    },
+    {
+      title: "Add local host deployment example for Debezium Platform",
+      repo: "debezium/debezium-examples",
+      url: "https://github.com/debezium/debezium-examples/pull/497",
+      mergedAt: "2026-10-30T04:11:38Z",
+      number: 497,
+    },
+    {
+      title: "debezium/dbz#2888 Synchronize host pipeline lifecycle status",
       repo: "debezium/debezium-platform",
-      url: "https://github.com/debezium/debezium-platform/pull/46",
-      mergedAt: "2026-09-18T14:32:00Z",
-      number: 46,
+      url: "https://github.com/debezium/debezium-platform/pull/630",
+      mergedAt: "2026-10-27T15:47:19Z",
+      number: 630,
+    },
+    {
+      title: "debezium/dbz#2860 Add Ansible tooling to Conductor images",
+      repo: "debezium/container-images",
+      url: "https://github.com/debezium/container-images/pull/522",
+      mergedAt: "2026-10-27T11:31:43Z",
+      number: 522,
+    },
+    {
+      title: "feat: Dockerize Angular frontend with Nginx reverse proxy",
+      repo: "d1vyanshu-kumar/microservices-shop-frontend-master",
+      url: "https://github.com/d1vyanshu-kumar/microservices-shop-frontend-master/pull/3",
+      mergedAt: "2026-09-24T16:49:48Z",
+      number: 3,
     },
   ],
 };
@@ -39,7 +81,15 @@ export function onRequestOptions() {
   return new Response(null, { status: 204, headers: JSON_HEADERS });
 }
 
+export async function onRequestHead(context) {
+  const res = await onRequestGet(context);
+  return new Response(null, { status: res.status, headers: res.headers });
+}
+
 export async function onRequestGet(context) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3500);
+
   try {
     const token = context?.env?.GITHUB_TOKEN;
     const headers = {
@@ -50,14 +100,10 @@ export async function onRequestGet(context) {
       headers.Authorization = `Bearer ${token}`;
     }
 
-    // 3.5s timeout guarantees worker never hangs and prevents 522 origin timeouts
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3500);
-
     const prsRes = await fetch(
       `https://api.github.com/search/issues?q=author:${USERNAME}+type:pr&per_page=100`,
       { headers, signal: controller.signal },
-    ).finally(() => clearTimeout(timeout));
+    );
 
     if (!prsRes.ok) {
       return new Response(JSON.stringify(FALLBACK_STATS), {
@@ -132,5 +178,7 @@ export async function onRequestGet(context) {
         "Cache-Control": "public, max-age=300, s-maxage=1800, stale-while-revalidate=86400",
       },
     });
+  } finally {
+    clearTimeout(timeout);
   }
 }

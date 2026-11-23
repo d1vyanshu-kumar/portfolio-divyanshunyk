@@ -1,10 +1,10 @@
-const DEVTO_USERNAME = "d1vyanshukumar";
+const DEVTO_USERNAME = "d1vyanshu-kumar";
 
 const JSON_HEADERS = {
   "Content-Type": "application/json",
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, x-sync-secret",
 };
 
 function cleanDevToHtml(html = "") {
@@ -95,82 +95,24 @@ export function onRequestOptions() {
   return new Response(null, { status: 204, headers: JSON_HEADERS });
 }
 
+export async function onRequestHead(context) {
+  const res = await onRequestGet(context);
+  return new Response(null, { status: res.status, headers: res.headers });
+}
+
 export async function onRequestGet({ request }) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3500);
+
   try {
     const url = new URL(request.url);
     const slug = url.searchParams.get("slug");
     const commentsId = url.searchParams.get("comments_id");
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3500);
-
     if (commentsId) {
       const cleanId = String(commentsId).replace(/^devto-/, "");
-      try {
-        const res = await fetch(
-          `https://dev.to/api/comments?a_id=${encodeURIComponent(cleanId)}`,
-          {
-            headers: {
-              "User-Agent": "portfolio-devto-sync",
-              Accept: "application/json",
-            },
-            signal: controller.signal,
-          },
-        );
-        if (!res.ok) {
-          return new Response(JSON.stringify({ comments: [] }), {
-            status: 200,
-            headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=300, s-maxage=1800" },
-          });
-        }
-        const raw = await res.json();
-        return new Response(
-          JSON.stringify({ comments: normalizeComments(Array.isArray(raw) ? raw : []) }),
-          {
-            headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=300, s-maxage=3600" },
-          },
-        );
-      } finally {
-        clearTimeout(timeout);
-      }
-    }
-
-    if (slug) {
-      try {
-        const res = await fetch(
-          `https://dev.to/api/articles/${DEVTO_USERNAME}/${encodeURIComponent(slug)}`,
-          {
-            headers: {
-              "User-Agent": "portfolio-devto-sync",
-              Accept: "application/json",
-            },
-            signal: controller.signal,
-          },
-        );
-        if (!res.ok) {
-          return new Response(JSON.stringify({ error: "Article not found on Dev.to" }), {
-            status: res.status === 404 ? 404 : 200,
-            headers: JSON_HEADERS,
-          });
-        }
-        const detail = await res.json();
-        if (!detail || !detail.title || detail.title.startsWith("[Boost]")) {
-          return new Response(JSON.stringify({ error: "Article not found" }), {
-            status: 404,
-            headers: JSON_HEADERS,
-          });
-        }
-        return new Response(JSON.stringify({ post: normalizeArticle(detail, detail) }), {
-          headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=300, s-maxage=3600" },
-        });
-      } finally {
-        clearTimeout(timeout);
-      }
-    }
-
-    try {
       const res = await fetch(
-        `https://dev.to/api/articles?username=${DEVTO_USERNAME}&per_page=100`,
+        `https://dev.to/api/comments?a_id=${encodeURIComponent(cleanId)}`,
         {
           headers: {
             "User-Agent": "portfolio-devto-sync",
@@ -179,35 +121,88 @@ export async function onRequestGet({ request }) {
           signal: controller.signal,
         },
       );
-
       if (!res.ok) {
-        return new Response(JSON.stringify({ total: 0, articles: [] }), {
+        return new Response(JSON.stringify({ comments: [] }), {
           status: 200,
           headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=300, s-maxage=1800" },
         });
       }
-
-      const list = await res.json();
-      const valid = (Array.isArray(list) ? list : []).filter(
-        (p) => p.title && !p.title.startsWith("[Boost]"),
-      );
-
+      const raw = await res.json();
       return new Response(
-        JSON.stringify({
-          total: valid.length,
-          articles: valid.map((item) => normalizeArticle(item)),
-        }),
+        JSON.stringify({ comments: normalizeComments(Array.isArray(raw) ? raw : []) }),
         {
-          headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400" },
+          headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=300, s-maxage=3600" },
         },
       );
-    } finally {
-      clearTimeout(timeout);
     }
+
+    if (slug) {
+      const res = await fetch(
+        `https://dev.to/api/articles/${DEVTO_USERNAME}/${encodeURIComponent(slug)}`,
+        {
+          headers: {
+            "User-Agent": "portfolio-devto-sync",
+            Accept: "application/json",
+          },
+          signal: controller.signal,
+        },
+      );
+      if (!res.ok) {
+        return new Response(JSON.stringify({ error: "Article not found on Dev.to" }), {
+          status: res.status === 404 ? 404 : 200,
+          headers: JSON_HEADERS,
+        });
+      }
+      const detail = await res.json();
+      if (!detail || !detail.title || detail.title.startsWith("[Boost]")) {
+        return new Response(JSON.stringify({ error: "Article not found" }), {
+          status: 404,
+          headers: JSON_HEADERS,
+        });
+      }
+      return new Response(JSON.stringify({ post: normalizeArticle(detail, detail) }), {
+        headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=300, s-maxage=3600" },
+      });
+    }
+
+    const res = await fetch(
+      `https://dev.to/api/articles?username=${DEVTO_USERNAME}&per_page=100`,
+      {
+        headers: {
+          "User-Agent": "portfolio-devto-sync",
+          Accept: "application/json",
+        },
+        signal: controller.signal,
+      },
+    );
+
+    if (!res.ok) {
+      return new Response(JSON.stringify({ total: 0, articles: [] }), {
+        status: 200,
+        headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=300, s-maxage=1800" },
+      });
+    }
+
+    const list = await res.json();
+    const valid = (Array.isArray(list) ? list : []).filter(
+      (p) => p.title && !p.title.startsWith("[Boost]"),
+    );
+
+    return new Response(
+      JSON.stringify({
+        total: valid.length,
+        articles: valid.map((item) => normalizeArticle(item)),
+      }),
+      {
+        headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400" },
+      },
+    );
   } catch (_err) {
     return new Response(JSON.stringify({ total: 0, articles: [] }), {
       status: 200,
       headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=300, s-maxage=1800" },
     });
+  } finally {
+    clearTimeout(timeout);
   }
 }

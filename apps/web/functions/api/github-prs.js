@@ -2,7 +2,7 @@
  * Cloudflare Pages edge function: /api/github-prs
  *
  * Real-time GitHub PR & Issue sync for the portfolio archive.
- * Resilient 3.5s timeout prevents worker hanging and 522 connection timeouts.
+ * Resilient 3.5s timeout (covering headers + body) prevents worker hanging and 522 connection timeouts.
  */
 
 const USERNAME = "d1vyanshu-kumar";
@@ -10,14 +10,14 @@ const USERNAME = "d1vyanshu-kumar";
 const JSON_HEADERS = {
   "Content-Type": "application/json",
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
 };
 
 // Resilient fallback baseline stats if GitHub search API rate limits or times out
 const FALLBACK_PR_PAYLOAD = {
   _source: "fallback-cache",
-  _fetchedAt: "2026-11-23T00:00:00.000Z",
+  _fetchedAt: "2026-11-23T06:00:00.000Z",
   username: USERNAME,
   total: 67,
   totalOrgs: 15,
@@ -29,26 +29,81 @@ const FALLBACK_PR_PAYLOAD = {
   },
   items: [
     {
-      id: 2849182391,
-      number: 46,
-      title: "Add host-based pipeline deployment conductor support",
-      repo: "debezium/debezium-platform",
-      url: "https://github.com/debezium/debezium-platform/pull/46",
+      id: 2849182390,
+      number: 5,
+      title: "Add website link to host deployment showcase",
+      repo: "kmos/debezium.github.io",
+      url: "https://github.com/kmos/debezium.github.io/pull/5",
       state: "MERGED",
       isPr: true,
-      createdAt: "2026-08-20T10:00:00Z",
-      closedAt: "2026-09-18T14:32:00Z",
+      createdAt: "2026-11-15T21:26:17Z",
+      closedAt: "2026-11-15T21:26:17Z",
+    },
+    {
+      id: 2849182391,
+      number: 1315,
+      title: "debezium/dbz#2632 Add blog post on host-based pipeline deployment for Debezium Platform",
+      repo: "debezium/debezium.github.io",
+      url: "https://github.com/debezium/debezium.github.io/pull/1315",
+      state: "MERGED",
+      isPr: true,
+      createdAt: "2026-11-03T10:16:19Z",
+      closedAt: "2026-11-03T10:16:19Z",
     },
     {
       id: 2849182392,
-      number: 7168,
-      title: "Fix PostgreSQL TOASTed JSONB after-image parsing issue",
-      repo: "debezium/debezium",
-      url: "https://github.com/debezium/debezium/pull/7168",
+      number: 497,
+      title: "Add local host deployment example for Debezium Platform",
+      repo: "debezium/debezium-examples",
+      url: "https://github.com/debezium/debezium-examples/pull/497",
       state: "MERGED",
       isPr: true,
-      createdAt: "2026-07-15T12:00:00Z",
-      closedAt: "2026-08-01T16:00:00Z",
+      createdAt: "2026-10-30T04:11:38Z",
+      closedAt: "2026-10-30T04:11:38Z",
+    },
+    {
+      id: 2849182393,
+      number: 630,
+      title: "debezium/dbz#2888 Synchronize host pipeline lifecycle status",
+      repo: "debezium/debezium-platform",
+      url: "https://github.com/debezium/debezium-platform/pull/630",
+      state: "MERGED",
+      isPr: true,
+      createdAt: "2026-10-27T15:47:19Z",
+      closedAt: "2026-10-27T15:47:19Z",
+    },
+    {
+      id: 2849182394,
+      number: 522,
+      title: "debezium/dbz#2860 Add Ansible tooling to Conductor images",
+      repo: "debezium/container-images",
+      url: "https://github.com/debezium/container-images/pull/522",
+      state: "MERGED",
+      isPr: true,
+      createdAt: "2026-10-27T11:31:43Z",
+      closedAt: "2026-10-27T11:31:43Z",
+    },
+    {
+      id: 2849182395,
+      number: 4463,
+      title: "Responsive breakpoint fix for Headlamp cluster dashboard",
+      repo: "kubernetes-sigs/headlamp",
+      url: "https://github.com/kubernetes-sigs/headlamp/pull/4463",
+      state: "MERGED",
+      isPr: true,
+      createdAt: "2026-09-12T14:20:00Z",
+      closedAt: "2026-09-18T18:00:00Z",
+    },
+    {
+      id: 2849182396,
+      number: 3,
+      title: "feat: Dockerize Angular frontend with Nginx reverse proxy",
+      repo: "d1vyanshu-kumar/microservices-shop-frontend-master",
+      url: "https://github.com/d1vyanshu-kumar/microservices-shop-frontend-master/pull/3",
+      state: "MERGED",
+      isPr: true,
+      createdAt: "2026-09-24T16:49:48Z",
+      closedAt: "2026-09-24T16:49:48Z",
     },
   ],
 };
@@ -57,7 +112,15 @@ export function onRequestOptions() {
   return new Response(null, { status: 204, headers: JSON_HEADERS });
 }
 
+export async function onRequestHead(context) {
+  const res = await onRequestGet(context);
+  return new Response(null, { status: res.status, headers: res.headers });
+}
+
 export async function onRequestGet(context) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3500);
+
   try {
     const token = context?.env?.GITHUB_TOKEN;
 
@@ -72,14 +135,10 @@ export async function onRequestGet(context) {
 
     const searchUrl = `https://api.github.com/search/issues?q=author:${USERNAME}&sort=created&order=desc&per_page=100`;
 
-    // 3.5s timeout prevents worker hanging and 522 origin timeouts
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3500);
-
     const res = await fetch(searchUrl, {
       headers,
       signal: controller.signal,
-    }).finally(() => clearTimeout(timeout));
+    });
 
     if (!res.ok) {
       return new Response(JSON.stringify(FALLBACK_PR_PAYLOAD), {
@@ -170,5 +229,7 @@ export async function onRequestGet(context) {
         "Cache-Control": "public, max-age=300, s-maxage=1800, stale-while-revalidate=86400",
       },
     });
+  } finally {
+    clearTimeout(timeout);
   }
 }

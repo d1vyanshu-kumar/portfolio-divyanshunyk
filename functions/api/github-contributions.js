@@ -2,7 +2,7 @@
  * Cloudflare Pages edge function: /api/github-contributions
  *
  * Returns live GitHub contribution calendar data.
- * Resilient 3.5s timeout prevents worker hanging and 522 connection timeouts.
+ * Resilient 3.5s timeout (covering headers + body) prevents worker hanging and 522 connection timeouts.
  */
 
 const USERNAME = "d1vyanshu-kumar";
@@ -10,12 +10,17 @@ const USERNAME = "d1vyanshu-kumar";
 const JSON_HEADERS = {
   "Content-Type": "application/json",
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
 };
 
 export function onRequestOptions() {
   return new Response(null, { status: 204, headers: JSON_HEADERS });
+}
+
+export async function onRequestHead(context) {
+  const res = await onRequestGet(context);
+  return new Response(null, { status: res.status, headers: res.headers });
 }
 
 // 1. GitHub GraphQL API
@@ -107,37 +112,36 @@ async function fetchViaThirdParty(signal) {
   if (!data?.contributions?.length) return null;
 
   return {
-    total: data.total || { lastYear: 573 },
+    total: data.total || { lastYear: 568 },
     contributions: data.contributions,
     _source: "third-party",
   };
 }
 
 export async function onRequestGet(context) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3500);
+
   try {
     const token = context?.env?.GITHUB_TOKEN;
-
-    // Strict 3.5s timeout prevents worker hanging and 522 connection timeouts
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 3500);
-
     let payload = null;
 
-    try {
-      if (token) {
+    if (token) {
+      try {
         payload = await fetchViaGraphQL(token, controller.signal);
-      }
-      if (!payload) {
+      } catch (_) {}
+    }
+
+    if (!payload) {
+      try {
         payload = await fetchViaThirdParty(controller.signal);
-      }
-    } finally {
-      clearTimeout(timeout);
+      } catch (_) {}
     }
 
     if (!payload) {
       return new Response(
         JSON.stringify({
-          total: { lastYear: 573 },
+          total: { lastYear: 568 },
           contributions: [],
           _source: "fallback",
         }),
@@ -160,7 +164,7 @@ export async function onRequestGet(context) {
   } catch (_err) {
     return new Response(
       JSON.stringify({
-        total: { lastYear: 573 },
+        total: { lastYear: 568 },
         contributions: [],
         _source: "fallback",
       }),
@@ -172,5 +176,7 @@ export async function onRequestGet(context) {
         },
       },
     );
+  } finally {
+    clearTimeout(timeout);
   }
 }
