@@ -172,13 +172,13 @@ const months = ["Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "
     // 2. Fallback to public GitHub contribution proxy if edge endpoint is unreachable
     async function fetchLiveContributions() {
       const endpoints = [
-        `/api/github-contributions?_t=${Date.now()}`,
-        `https://github-contributions-api.jogruber.de/v4/d1vyanshu-kumar?y=last&_t=${Date.now()}`,
+        "/api/github-contributions",
+        "https://github-contributions-api.jogruber.de/v4/d1vyanshu-kumar?y=last",
       ];
 
       for (const endpoint of endpoints) {
         try {
-          const res = await fetch(endpoint, { cache: "no-store" });
+          const res = await fetch(endpoint);
           if (!res.ok) continue;
           const data = await res.json();
           if (data && data.contributions && Array.isArray(data.contributions)) {
@@ -324,7 +324,7 @@ const months = ["Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "
     });
 
     // Live-sync PR stats and org count for the footer badges
-    fetch(`/api/github-stats?_t=${Date.now()}`, { cache: "no-store" })
+    fetch("/api/github-stats")
       .then((r) => (r.ok ? r.json() : null))
       .then((stats) => {
         if (!stats || stats.error) return;

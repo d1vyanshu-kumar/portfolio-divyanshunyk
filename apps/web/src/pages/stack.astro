@@ -96,7 +96,7 @@ const highlights = [
 
 <script>
   function initLiveStats() {
-    fetch(`/api/github-stats?_t=${Date.now()}`, { cache: "no-store" })
+    fetch("/api/github-stats")
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!data || data.error) return;

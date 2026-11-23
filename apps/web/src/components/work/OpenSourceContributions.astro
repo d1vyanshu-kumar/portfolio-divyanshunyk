@@ -234,7 +234,7 @@ const topClosed = closedContributions.slice(0, 5);
     });
 
     // Live-sync total organizations badge from edge API
-    fetch(`/api/github-prs?_t=${Date.now()}`, { cache: "no-store" })
+    fetch("/api/github-prs")
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!data) return;

@@ -250,7 +250,7 @@ const allContributions = [...mergedContributions, ...openContributions, ...close
     }
 
     // Live sync from Cloudflare edge function
-    fetch(`/api/github-prs?_t=${Date.now()}`, { cache: "no-store" })
+    fetch("/api/github-prs")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!data || !Array.isArray(data.items) || data.items.length === 0 || !container) return;

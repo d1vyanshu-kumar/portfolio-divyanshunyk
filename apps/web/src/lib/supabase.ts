@@ -202,13 +202,13 @@ export async function fetchLiveDevToArticles(): Promise<Post[]> {
 
   try {
     const endpoints = [
-      `/api/devto-sync?_t=${Date.now()}`,
-      `https://dev.to/api/articles?username=d1vyanshukumar&per_page=100`,
+      "/api/devto-sync",
+      "https://dev.to/api/articles?username=d1vyanshukumar&per_page=100",
     ];
 
     for (const url of endpoints) {
       try {
-        const res = await fetch(url, { signal: controller.signal, cache: "no-store" });
+        const res = await fetch(url, { signal: controller.signal });
         if (!res.ok) continue;
         const data = await res.json();
         const rawList = Array.isArray(data)
@@ -316,9 +316,8 @@ export async function fetchLiveMediumArticles(): Promise<Post[]> {
   const timer = setTimeout(() => controller.abort(), 2800);
 
   try {
-    const res = await fetch(`/api/medium-sync?_t=${Date.now()}`, {
+    const res = await fetch("/api/medium-sync", {
       signal: controller.signal,
-      cache: "no-store",
     });
     if (!res.ok) return [];
     const data = await res.json();

@@ -101,98 +101,113 @@ export async function onRequestGet({ request }) {
     const slug = url.searchParams.get("slug");
     const commentsId = url.searchParams.get("comments_id");
 
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3500);
+
     if (commentsId) {
       const cleanId = String(commentsId).replace(/^devto-/, "");
-      const res = await fetch(
-        `https://dev.to/api/comments?a_id=${encodeURIComponent(cleanId)}`,
-        {
-          headers: {
-            "User-Agent": "portfolio-devto-sync",
-            Accept: "application/json",
+      try {
+        const res = await fetch(
+          `https://dev.to/api/comments?a_id=${encodeURIComponent(cleanId)}`,
+          {
+            headers: {
+              "User-Agent": "portfolio-devto-sync",
+              Accept: "application/json",
+            },
+            signal: controller.signal,
           },
-          cache: "no-store",
-        },
-      );
-      if (!res.ok) {
-        return new Response(JSON.stringify({ comments: [] }), {
-          status: 200,
-          headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=60, s-maxage=60" },
-        });
+        );
+        if (!res.ok) {
+          return new Response(JSON.stringify({ comments: [] }), {
+            status: 200,
+            headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=300, s-maxage=1800" },
+          });
+        }
+        const raw = await res.json();
+        return new Response(
+          JSON.stringify({ comments: normalizeComments(Array.isArray(raw) ? raw : []) }),
+          {
+            headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=300, s-maxage=3600" },
+          },
+        );
+      } finally {
+        clearTimeout(timeout);
       }
-      const raw = await res.json();
-      return new Response(
-        JSON.stringify({ comments: normalizeComments(Array.isArray(raw) ? raw : []) }),
-        {
-          headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=60, s-maxage=60" },
-        },
-      );
     }
 
     if (slug) {
+      try {
+        const res = await fetch(
+          `https://dev.to/api/articles/${DEVTO_USERNAME}/${encodeURIComponent(slug)}`,
+          {
+            headers: {
+              "User-Agent": "portfolio-devto-sync",
+              Accept: "application/json",
+            },
+            signal: controller.signal,
+          },
+        );
+        if (!res.ok) {
+          return new Response(JSON.stringify({ error: "Article not found on Dev.to" }), {
+            status: res.status === 404 ? 404 : 200,
+            headers: JSON_HEADERS,
+          });
+        }
+        const detail = await res.json();
+        if (!detail || !detail.title || detail.title.startsWith("[Boost]")) {
+          return new Response(JSON.stringify({ error: "Article not found" }), {
+            status: 404,
+            headers: JSON_HEADERS,
+          });
+        }
+        return new Response(JSON.stringify({ post: normalizeArticle(detail, detail) }), {
+          headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=300, s-maxage=3600" },
+        });
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
+    try {
       const res = await fetch(
-        `https://dev.to/api/articles/${DEVTO_USERNAME}/${encodeURIComponent(slug)}`,
+        `https://dev.to/api/articles?username=${DEVTO_USERNAME}&per_page=100`,
         {
           headers: {
             "User-Agent": "portfolio-devto-sync",
             Accept: "application/json",
           },
-          cache: "no-store",
+          signal: controller.signal,
         },
       );
+
       if (!res.ok) {
-        return new Response(JSON.stringify({ error: "Article not found on Dev.to" }), {
-          status: res.status === 404 ? 404 : 502,
-          headers: JSON_HEADERS,
+        return new Response(JSON.stringify({ total: 0, articles: [] }), {
+          status: 200,
+          headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=300, s-maxage=1800" },
         });
       }
-      const detail = await res.json();
-      if (!detail || !detail.title || detail.title.startsWith("[Boost]")) {
-        return new Response(JSON.stringify({ error: "Article not found" }), {
-          status: 404,
-          headers: JSON_HEADERS,
-        });
-      }
-      return new Response(JSON.stringify({ post: normalizeArticle(detail, detail) }), {
-        headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=60, s-maxage=60" },
-      });
-    }
 
-    const res = await fetch(
-      `https://dev.to/api/articles?username=${DEVTO_USERNAME}&per_page=100`,
-      {
-        headers: {
-          "User-Agent": "portfolio-devto-sync",
-          Accept: "application/json",
+      const list = await res.json();
+      const valid = (Array.isArray(list) ? list : []).filter(
+        (p) => p.title && !p.title.startsWith("[Boost]"),
+      );
+
+      return new Response(
+        JSON.stringify({
+          total: valid.length,
+          articles: valid.map((item) => normalizeArticle(item)),
+        }),
+        {
+          headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400" },
         },
-        cache: "no-store",
-      },
-    );
-
-    if (!res.ok) {
-      return new Response(JSON.stringify({ error: "Failed to fetch from Dev.to" }), {
-        status: 502,
-        headers: JSON_HEADERS,
-      });
+      );
+    } finally {
+      clearTimeout(timeout);
     }
-
-    const list = await res.json();
-    const valid = (Array.isArray(list) ? list : []).filter(
-      (p) => p.title && !p.title.startsWith("[Boost]"),
-    );
-
-    return new Response(
-      JSON.stringify({
-        total: valid.length,
-        articles: valid.map((item) => normalizeArticle(item)),
-      }),
-      {
-        headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=60, s-maxage=60" },
-      },
-    );
-  } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), {
-      status: 500,
-      headers: JSON_HEADERS,
+  } catch (_err) {
+    return new Response(JSON.stringify({ total: 0, articles: [] }), {
+      status: 200,
+      headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=300, s-maxage=1800" },
     });
   }
 }

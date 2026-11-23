@@ -151,18 +151,29 @@ export async function onRequestGet({ request }) {
     const url = new URL(request.url);
     const slug = url.searchParams.get("slug");
 
-    const res = await fetch(FEED_URL, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; portfolio-blog-sync/1.0)",
-        Accept: "application/rss+xml, application/xml, text/xml",
-      },
-      cache: "no-store",
-    });
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3500);
+
+    let res;
+    try {
+      res = await fetch(FEED_URL, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (compatible; portfolio-blog-sync/1.0)",
+          Accept: "application/rss+xml, application/xml, text/xml",
+        },
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
 
     if (!res.ok) {
-      return new Response(JSON.stringify({ error: "Failed to fetch Medium RSS feed" }), {
-        status: 502,
-        headers: JSON_HEADERS,
+      return new Response(JSON.stringify({ total: 0, articles: [] }), {
+        status: 200,
+        headers: {
+          ...JSON_HEADERS,
+          "Cache-Control": "public, max-age=300, s-maxage=1800, stale-while-revalidate=86400",
+        },
       });
     }
 
@@ -178,18 +189,27 @@ export async function onRequestGet({ request }) {
         });
       }
       return new Response(JSON.stringify({ post: match }), {
-        headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=60, s-maxage=60" },
+        headers: {
+          ...JSON_HEADERS,
+          "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+        },
       });
     }
 
     const articles = parseRssItems(xml, false);
     return new Response(JSON.stringify({ total: articles.length, articles }), {
-      headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=60, s-maxage=60" },
+      headers: {
+        ...JSON_HEADERS,
+        "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+      },
     });
-  } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), {
-      status: 500,
-      headers: JSON_HEADERS,
+  } catch (_err) {
+    return new Response(JSON.stringify({ total: 0, articles: [] }), {
+      status: 200,
+      headers: {
+        ...JSON_HEADERS,
+        "Cache-Control": "public, max-age=300, s-maxage=1800, stale-while-revalidate=86400",
+      },
     });
   }
 }
