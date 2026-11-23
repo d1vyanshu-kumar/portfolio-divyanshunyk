@@ -14,13 +14,43 @@ const JSON_HEADERS = {
   "Access-Control-Allow-Headers": "Content-Type",
 };
 
+async function matchCache(request) {
+  if (typeof caches === "undefined" || !caches.default) return null;
+  try {
+    const url = new URL(request.url);
+    const cacheKey = new Request(`${url.origin}${url.pathname}`, { method: "GET" });
+    const cached = await caches.default.match(cacheKey);
+    return cached || null;
+  } catch {
+    return null;
+  }
+}
+
+function putCache(context, request, response) {
+  if (typeof caches === "undefined" || !caches.default || !context?.waitUntil) return;
+  try {
+    const url = new URL(request.url);
+    const cacheKey = new Request(`${url.origin}${url.pathname}`, { method: "GET" });
+    context.waitUntil(caches.default.put(cacheKey, response.clone()));
+  } catch {}
+}
+
 export function onRequestOptions() {
   return new Response(null, { status: 204, headers: JSON_HEADERS });
 }
 
 export async function onRequestHead(context) {
-  const res = await onRequestGet(context);
-  return new Response(null, { status: res.status, headers: res.headers });
+  const cached = await matchCache(context.request);
+  if (cached) {
+    return new Response(null, { status: cached.status, headers: cached.headers });
+  }
+  return new Response(null, {
+    status: 200,
+    headers: {
+      ...JSON_HEADERS,
+      "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+    },
+  });
 }
 
 // 1. GitHub GraphQL API
@@ -119,6 +149,11 @@ async function fetchViaThirdParty(signal) {
 }
 
 export async function onRequestGet(context) {
+  const cached = await matchCache(context.request);
+  if (cached) {
+    return cached;
+  }
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 3500);
 
@@ -155,12 +190,14 @@ export async function onRequestGet(context) {
       );
     }
 
-    return new Response(JSON.stringify(payload), {
+    const response = new Response(JSON.stringify(payload), {
       headers: {
         ...JSON_HEADERS,
         "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
       },
     });
+    putCache(context, context.request, response);
+    return response;
   } catch (_err) {
     return new Response(
       JSON.stringify({

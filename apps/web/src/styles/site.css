@@ -875,7 +875,7 @@ html.warm .me-pupil {
 .links {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   padding: 0 var(--pad) 24px;
 }
 
@@ -885,9 +885,9 @@ html.warm .me-pupil {
   justify-content: center;
   text-align: center;
   line-height: 1;
-  gap: 7px;
+  gap: 5px;
   height: 32px;
-  padding: 0 12px;
+  padding: 0 9px;
   border-radius: 9px;
   border: 1px solid var(--edge);
   background: var(--card);
@@ -917,7 +917,7 @@ html.warm .me-pupil {
 }
 .pill-spacer {
   display: inline-block;
-  width: 14px;
+  width: 10px;
   height: 14px;
   flex: none;
   pointer-events: none;

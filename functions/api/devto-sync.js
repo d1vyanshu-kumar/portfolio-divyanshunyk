@@ -91,16 +91,66 @@ function normalizeComments(rawComments = []) {
   }));
 }
 
+async function matchCache(request, allowedParams = ["slug", "comments_id"]) {
+  if (typeof caches === "undefined" || !caches.default) return null;
+  try {
+    const url = new URL(request.url);
+    const searchParams = new URLSearchParams();
+    for (const key of allowedParams) {
+      const val = url.searchParams.get(key);
+      if (val) searchParams.set(key, val);
+    }
+    const queryString = searchParams.toString();
+    const cacheUrl = `${url.origin}${url.pathname}${queryString ? `?${queryString}` : ""}`;
+    const cacheKey = new Request(cacheUrl, { method: "GET" });
+    const cached = await caches.default.match(cacheKey);
+    return cached || null;
+  } catch {
+    return null;
+  }
+}
+
+function putCache(context, request, response, allowedParams = ["slug", "comments_id"]) {
+  if (typeof caches === "undefined" || !caches.default || !context?.waitUntil) return;
+  try {
+    const url = new URL(request.url);
+    const searchParams = new URLSearchParams();
+    for (const key of allowedParams) {
+      const val = url.searchParams.get(key);
+      if (val) searchParams.set(key, val);
+    }
+    const queryString = searchParams.toString();
+    const cacheUrl = `${url.origin}${url.pathname}${queryString ? `?${queryString}` : ""}`;
+    const cacheKey = new Request(cacheUrl, { method: "GET" });
+    context.waitUntil(caches.default.put(cacheKey, response.clone()));
+  } catch {}
+}
+
 export function onRequestOptions() {
   return new Response(null, { status: 204, headers: JSON_HEADERS });
 }
 
 export async function onRequestHead(context) {
-  const res = await onRequestGet(context);
-  return new Response(null, { status: res.status, headers: res.headers });
+  const cached = await matchCache(context.request);
+  if (cached) {
+    return new Response(null, { status: cached.status, headers: cached.headers });
+  }
+  return new Response(null, {
+    status: 200,
+    headers: {
+      ...JSON_HEADERS,
+      "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+    },
+  });
 }
 
-export async function onRequestGet({ request }) {
+export async function onRequestGet(context) {
+  const request = context.request;
+  const cached = await matchCache(request);
+  if (cached) {
+    return cached;
+  }
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 3500);
 
@@ -128,12 +178,14 @@ export async function onRequestGet({ request }) {
         });
       }
       const raw = await res.json();
-      return new Response(
+      const response = new Response(
         JSON.stringify({ comments: normalizeComments(Array.isArray(raw) ? raw : []) }),
         {
           headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=300, s-maxage=3600" },
         },
       );
+      putCache(context, request, response);
+      return response;
     }
 
     if (slug) {
@@ -160,9 +212,11 @@ export async function onRequestGet({ request }) {
           headers: JSON_HEADERS,
         });
       }
-      return new Response(JSON.stringify({ post: normalizeArticle(detail, detail) }), {
+      const response = new Response(JSON.stringify({ post: normalizeArticle(detail, detail) }), {
         headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=300, s-maxage=3600" },
       });
+      putCache(context, request, response);
+      return response;
     }
 
     const res = await fetch(
@@ -188,7 +242,7 @@ export async function onRequestGet({ request }) {
       (p) => p.title && !p.title.startsWith("[Boost]"),
     );
 
-    return new Response(
+    const response = new Response(
       JSON.stringify({
         total: valid.length,
         articles: valid.map((item) => normalizeArticle(item)),
@@ -197,6 +251,8 @@ export async function onRequestGet({ request }) {
         headers: { ...JSON_HEADERS, "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400" },
       },
     );
+    putCache(context, request, response);
+    return response;
   } catch (_err) {
     return new Response(JSON.stringify({ total: 0, articles: [] }), {
       status: 200,
