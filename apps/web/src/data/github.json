@@ -1,6 +1,6 @@
 {
   "_source": "api",
-  "_fetchedAt": "2026-11-22T19:33:30.571Z",
+  "_fetchedAt": "2026-11-23T07:30:46.611Z",
   "username": "d1vyanshu-kumar",
   "totalPRs": 67,
   "mergedPRs": 47,
@@ -43,7 +43,7 @@
     "avniproject/avni-webapp",
     "openwisp/netjsongraph.js",
     "llaske/sugarizer",
-    "osl-incubator/scicookie",
+    "scistitch/scicookie",
     "openwisp/openwisp-wifi-login-pages",
     "openwisp/openwisp-radius",
     "d1vyanshu-kumar/localrepo"
@@ -92,7 +92,7 @@
       "name": "llaske"
     },
     {
-      "name": "osl-incubator"
+      "name": "scistitch"
     }
   ],
   "recentMerged": [
