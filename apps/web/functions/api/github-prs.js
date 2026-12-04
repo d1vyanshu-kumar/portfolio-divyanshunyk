@@ -135,11 +135,13 @@ const FALLBACK_PR_PAYLOAD = {
   ],
 };
 
+const CACHE_VERSION = "v2";
+
 async function matchCache(request) {
   if (typeof caches === "undefined" || !caches.default) return null;
   try {
     const url = new URL(request.url);
-    const cacheKey = new Request(`${url.origin}${url.pathname}`, { method: "GET" });
+    const cacheKey = new Request(`${url.origin}${url.pathname}?__cv=${CACHE_VERSION}`, { method: "GET" });
     const cached = await caches.default.match(cacheKey);
     if (!cached) return null;
 
@@ -159,7 +161,7 @@ function putCache(context, request, response) {
   if (typeof caches === "undefined" || !caches.default || !context?.waitUntil) return;
   try {
     const url = new URL(request.url);
-    const cacheKey = new Request(`${url.origin}${url.pathname}`, { method: "GET" });
+    const cacheKey = new Request(`${url.origin}${url.pathname}?__cv=${CACHE_VERSION}`, { method: "GET" });
     context.waitUntil(caches.default.put(cacheKey, response.clone()));
   } catch {}
 }
