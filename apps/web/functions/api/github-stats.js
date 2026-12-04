@@ -17,12 +17,12 @@ const JSON_HEADERS = {
 // Verified baseline stats to guarantee 100% uptime even if GitHub API is degraded
 const FALLBACK_STATS = {
   _source: "fallback-cache",
-  _fetchedAt: "2026-11-23T06:00:00.000Z",
+  _fetchedAt: "2026-12-04T12:00:00.000Z",
   username: USERNAME,
-  totalPRs: 67,
+  totalPRs: 68,
   mergedPRs: 47,
-  totalRepos: 33,
-  totalOrgs: 15,
+  totalRepos: 34,
+  totalOrgs: 16,
   languages: ["Java", "TypeScript", "JavaScript", "Go", "Rust"],
   recentMerged: [
     {
@@ -146,10 +146,8 @@ export async function onRequestGet(context) {
       headers.Authorization = `Bearer ${token}`;
     }
 
-    const prsRes = await fetch(
-      `https://api.github.com/search/issues?q=author:${USERNAME}+type:pr&per_page=100`,
-      { headers, signal: controller.signal },
-    );
+    const baseUrl = `https://api.github.com/search/issues?q=author:${USERNAME}+type:pr&sort=created&order=desc&per_page=100`;
+    const prsRes = await fetch(`${baseUrl}&page=1`, { headers, signal: controller.signal });
 
     if (!prsRes.ok) {
       return new Response(JSON.stringify(FALLBACK_STATS), {
@@ -162,7 +160,29 @@ export async function onRequestGet(context) {
     }
 
     const prsData = await prsRes.json();
-    const items = (prsData.items || []).filter((it) => {
+    const collected = [...(prsData.items || [])];
+    const totalCount = Number(prsData.total_count) || collected.length;
+    const totalPages = Math.min(Math.ceil(totalCount / 100), 5);
+
+    if (totalPages > 1) {
+      const extraPages = await Promise.all(
+        Array.from({ length: totalPages - 1 }, (_, i) =>
+          fetch(`${baseUrl}&page=${i + 2}`, { headers, signal: controller.signal })
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null),
+        ),
+      );
+      for (const pageData of extraPages) {
+        if (pageData && Array.isArray(pageData.items)) {
+          collected.push(...pageData.items);
+        }
+      }
+    }
+
+    const seenIds = new Set();
+    const items = collected.filter((it) => {
+      if (!it || seenIds.has(it.id)) return false;
+      seenIds.add(it.id);
       const url = it.html_url || "";
       const repoUrl = it.repository_url || "";
       return !url.includes("Aarti-panchal01") && !repoUrl.includes("Aarti-panchal01");

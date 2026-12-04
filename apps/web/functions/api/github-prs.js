@@ -17,93 +17,120 @@ const JSON_HEADERS = {
 // Resilient fallback baseline stats if GitHub search API rate limits or times out
 const FALLBACK_PR_PAYLOAD = {
   _source: "fallback-cache",
-  _fetchedAt: "2026-11-23T06:00:00.000Z",
+  _fetchedAt: "2026-12-04T12:00:00.000Z",
   username: USERNAME,
-  total: 67,
-  totalOrgs: 15,
-  totalRepos: 33,
+  total: 101,
+  totalOrgs: 16,
+  totalRepos: 34,
   stats: {
     merged: 47,
-    open: 8,
-    closed: 12,
+    open: 10,
+    closed: 44,
   },
   items: [
     {
-      id: 2849182390,
+      id: "pr-6677104857",
+      number: 115,
+      title: "Harden local review preflight against hidden Unicode control channels",
+      repo: "prooflinedev/cli",
+      org: "prooflinedev",
+      url: "https://github.com/prooflinedev/cli/pull/115",
+      state: "OPEN",
+      kind: "pr",
+      isPr: true,
+      createdAt: "2026-11-29T09:27:57Z",
+      closedAt: null,
+    },
+    {
+      id: "pr-6391389103",
       number: 5,
       title: "Add website link to host deployment showcase",
       repo: "kmos/debezium.github.io",
+      org: "kmos",
       url: "https://github.com/kmos/debezium.github.io/pull/5",
       state: "MERGED",
+      kind: "pr",
       isPr: true,
-      createdAt: "2026-11-15T21:26:17Z",
+      createdAt: "2026-11-14T14:39:04Z",
       closedAt: "2026-11-15T21:26:17Z",
     },
     {
-      id: 2849182391,
-      number: 1315,
-      title: "debezium/dbz#2632 Add blog post on host-based pipeline deployment for Debezium Platform",
-      repo: "debezium/debezium.github.io",
-      url: "https://github.com/debezium/debezium.github.io/pull/1315",
+      id: "pr-6372565502",
+      number: 1,
+      title: "testing sync issue for the PR",
+      repo: "d1vyanshu-kumar/portfolio-divyanshunyk",
+      org: "d1vyanshu-kumar",
+      url: "https://github.com/d1vyanshu-kumar/portfolio-divyanshunyk/pull/1",
       state: "MERGED",
+      kind: "pr",
       isPr: true,
-      createdAt: "2026-11-03T10:16:19Z",
-      closedAt: "2026-11-03T10:16:19Z",
+      createdAt: "2026-11-13T13:47:42Z",
+      closedAt: "2026-11-13T14:25:44Z",
     },
     {
-      id: 2849182392,
-      number: 497,
-      title: "Add local host deployment example for Debezium Platform",
-      repo: "debezium/debezium-examples",
-      url: "https://github.com/debezium/debezium-examples/pull/497",
+      id: "pr-5277962168",
+      number: 1,
+      title: "Add host deployment showcase slides",
+      repo: "kmos/debezium.github.io",
+      org: "kmos",
+      url: "https://github.com/kmos/debezium.github.io/pull/1",
       state: "MERGED",
+      kind: "pr",
       isPr: true,
-      createdAt: "2026-10-30T04:11:38Z",
-      closedAt: "2026-10-30T04:11:38Z",
+      createdAt: "2026-11-12T13:08:02Z",
+      closedAt: "2026-11-13T13:11:30Z",
     },
     {
-      id: 2849182393,
-      number: 630,
-      title: "debezium/dbz#2888 Synchronize host pipeline lifecycle status",
-      repo: "debezium/debezium-platform",
-      url: "https://github.com/debezium/debezium-platform/pull/630",
-      state: "MERGED",
-      isPr: true,
-      createdAt: "2026-10-27T15:47:19Z",
-      closedAt: "2026-10-27T15:47:19Z",
-    },
-    {
-      id: 2849182394,
+      id: "pr-6015884410",
       number: 522,
       title: "debezium/dbz#2860 Add Ansible tooling to Conductor images",
       repo: "debezium/container-images",
+      org: "debezium",
       url: "https://github.com/debezium/container-images/pull/522",
       state: "MERGED",
+      kind: "pr",
       isPr: true,
-      createdAt: "2026-10-27T11:31:43Z",
+      createdAt: "2026-10-24T17:55:01Z",
       closedAt: "2026-10-27T11:31:43Z",
     },
     {
-      id: 2849182395,
-      number: 4463,
-      title: "Responsive breakpoint fix for Headlamp cluster dashboard",
-      repo: "kubernetes-sigs/headlamp",
-      url: "https://github.com/kubernetes-sigs/headlamp/pull/4463",
+      id: "pr-6015860250",
+      number: 630,
+      title: "debezium/dbz#2888 Synchronize host pipeline lifecycle status",
+      repo: "debezium/debezium-platform",
+      org: "debezium",
+      url: "https://github.com/debezium/debezium-platform/pull/630",
       state: "MERGED",
+      kind: "pr",
       isPr: true,
-      createdAt: "2026-09-12T14:20:00Z",
-      closedAt: "2026-09-18T18:00:00Z",
+      createdAt: "2026-10-24T17:52:42Z",
+      closedAt: "2026-10-27T15:47:19Z",
     },
     {
-      id: 2849182396,
-      number: 3,
-      title: "feat: Dockerize Angular frontend with Nginx reverse proxy",
-      repo: "d1vyanshu-kumar/microservices-shop-frontend-master",
-      url: "https://github.com/d1vyanshu-kumar/microservices-shop-frontend-master/pull/3",
+      id: "pr-5789109529",
+      number: 497,
+      title: "Add local host deployment example for Debezium Platform",
+      repo: "debezium/debezium-examples",
+      org: "debezium",
+      url: "https://github.com/debezium/debezium-examples/pull/497",
       state: "MERGED",
+      kind: "pr",
       isPr: true,
-      createdAt: "2026-09-24T16:49:48Z",
-      closedAt: "2026-09-24T16:49:48Z",
+      createdAt: "2026-10-10T07:17:33Z",
+      closedAt: "2026-10-30T04:11:38Z",
+    },
+    {
+      id: "pr-5525476630",
+      number: 1315,
+      title: "debezium/dbz#2632 Add blog post on host-based pipeline deployment for Debezium Platform",
+      repo: "debezium/debezium.github.io",
+      org: "debezium",
+      url: "https://github.com/debezium/debezium.github.io/pull/1315",
+      state: "MERGED",
+      kind: "pr",
+      isPr: true,
+      createdAt: "2026-09-21T09:59:46Z",
+      closedAt: "2026-11-03T10:16:19Z",
     },
   ],
 };
@@ -179,9 +206,9 @@ export async function onRequestGet(context) {
       headers.Authorization = `Bearer ${token}`;
     }
 
-    const searchUrl = `https://api.github.com/search/issues?q=author:${USERNAME}&sort=created&order=desc&per_page=100`;
+    const baseUrl = `https://api.github.com/search/issues?q=author:${USERNAME}&sort=created&order=desc&per_page=100`;
 
-    const res = await fetch(searchUrl, {
+    const res = await fetch(`${baseUrl}&page=1`, {
       headers,
       signal: controller.signal,
     });
@@ -196,8 +223,33 @@ export async function onRequestGet(context) {
       });
     }
 
-    const data = await res.json();
-    const rawItems = (data.items || []).filter((it) => {
+    const firstPage = await res.json();
+    const collected = [...(firstPage.items || [])];
+    const totalCount = Number(firstPage.total_count) || collected.length;
+    const totalPages = Math.min(Math.ceil(totalCount / 100), 5);
+
+    if (totalPages > 1) {
+      const extraPages = await Promise.all(
+        Array.from({ length: totalPages - 1 }, (_, i) =>
+          fetch(`${baseUrl}&page=${i + 2}`, {
+            headers,
+            signal: controller.signal,
+          })
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null),
+        ),
+      );
+      for (const pageData of extraPages) {
+        if (pageData && Array.isArray(pageData.items)) {
+          collected.push(...pageData.items);
+        }
+      }
+    }
+
+    const seenIds = new Set();
+    const rawItems = collected.filter((it) => {
+      if (!it || seenIds.has(it.id)) return false;
+      seenIds.add(it.id);
       const url = it.html_url || "";
       const repoUrl = it.repository_url || "";
       return !url.includes("Aarti-panchal01") && !repoUrl.includes("Aarti-panchal01");
@@ -211,6 +263,7 @@ export async function onRequestGet(context) {
 
     const items = rawItems.map((it) => {
       const isPr = "pull_request" in it;
+      const kind = isPr ? "pr" : "issue";
       const isMerged = Boolean(it.pull_request?.merged_at);
 
       let state = "CLOSED";
@@ -234,12 +287,14 @@ export async function onRequestGet(context) {
       reposSet.add(repo);
 
       return {
-        id: it.id,
+        id: `${kind}-${it.id}`,
         number: it.number,
         title: it.title,
         repo,
+        org,
         url: it.html_url,
         state,
+        kind,
         isPr,
         createdAt: it.created_at,
         closedAt: it.closed_at || null,

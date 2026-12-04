@@ -17,6 +17,42 @@ export interface OpenSourceItem {
 // Full lists categorized by status
 export const mergedContributions: OpenSourceItem[] = [
   {
+    "id": "pr-6391389103",
+    "kind": "pr",
+    "title": "Add website link to host deployment showcase",
+    "repo": "kmos/debezium.github.io",
+    "url": "https://github.com/kmos/debezium.github.io/pull/5",
+    "state": "MERGED",
+    "org": "kmos",
+    "number": 5,
+    "createdAt": "2026-11-14T14:39:04Z",
+    "closedAt": "2026-11-15T21:26:17Z"
+  },
+  {
+    "id": "pr-6372565502",
+    "kind": "pr",
+    "title": "testing sync issue for the PR",
+    "repo": "d1vyanshu-kumar/portfolio-divyanshunyk",
+    "url": "https://github.com/d1vyanshu-kumar/portfolio-divyanshunyk/pull/1",
+    "state": "MERGED",
+    "org": "d1vyanshu-kumar",
+    "number": 1,
+    "createdAt": "2026-11-13T13:47:42Z",
+    "closedAt": "2026-11-13T14:25:44Z"
+  },
+  {
+    "id": "pr-6350473320",
+    "kind": "pr",
+    "title": "Add host deployment showcase slides",
+    "repo": "kmos/debezium.github.io",
+    "url": "https://github.com/kmos/debezium.github.io/pull/1",
+    "state": "MERGED",
+    "org": "kmos",
+    "number": 1,
+    "createdAt": "2026-11-12T13:08:02Z",
+    "closedAt": "2026-11-13T13:11:30Z"
+  },
+  {
     "id": "pr-6015884410",
     "kind": "pr",
     "title": "debezium/dbz#2860 Add Ansible tooling to Conductor images",
@@ -230,7 +266,7 @@ export const mergedContributions: OpenSourceItem[] = [
     "org": "debezium",
     "number": 71,
     "createdAt": "2026-09-01T18:21:29Z",
-    "closedAt": "2026-09-04T09:08:43Z"
+    "closedAt": "2026-09-04T09:08:42Z"
   },
   {
     "id": "pr-5267732565",
@@ -331,7 +367,7 @@ export const mergedContributions: OpenSourceItem[] = [
   {
     "id": "pr-4136398779",
     "kind": "pr",
-    "title": "GSoC 2026: Proposal for Host-Based Pipeline Deployment : Divyanshu Kumar",
+    "title": "GSoC 2026: Proposal for Host-Based Pipeline Deployment — Divyanshu Kumar",
     "repo": "debezium/debezium-design-documents",
     "url": "https://github.com/debezium/debezium-design-documents/pull/30",
     "state": "MERGED",
@@ -446,7 +482,7 @@ export const mergedContributions: OpenSourceItem[] = [
     "org": "c2siorg",
     "number": 136,
     "createdAt": "2025-02-02T22:30:32Z",
-    "closedAt": "2025-02-03T06:06:49Z"
+    "closedAt": "2025-02-03T06:06:48Z"
   },
   {
     "id": "pr-2825187761",
@@ -547,15 +583,51 @@ export const mergedContributions: OpenSourceItem[] = [
 ];
 export const openContributions: OpenSourceItem[] = [
   {
-    "id": "pr-5277962168",
+    "id": "pr-6677104857",
     "kind": "pr",
-    "title": "Add host deployment showcase slides",
-    "repo": "kmos/debezium.github.io",
-    "url": "https://github.com/kmos/debezium.github.io/pull/1",
+    "title": "Harden local review preflight against hidden Unicode control channels",
+    "repo": "prooflinedev/cli",
+    "url": "https://github.com/prooflinedev/cli/pull/115",
     "state": "OPEN",
-    "org": "kmos",
-    "number": 1,
-    "createdAt": "2026-11-12T13:08:02Z",
+    "org": "prooflinedev",
+    "number": 115,
+    "createdAt": "2026-11-29T09:27:57Z",
+    "closedAt": null
+  },
+  {
+    "id": "issue-5181025366",
+    "kind": "issue",
+    "title": "Provision a shared OS group during host setup for secure container volume access",
+    "repo": "debezium/dbz",
+    "url": "https://github.com/debezium/dbz/issues/2451",
+    "state": "OPEN",
+    "org": "debezium",
+    "number": 2451,
+    "createdAt": "2026-08-18T10:59:35Z",
+    "closedAt": null
+  },
+  {
+    "id": "issue-5079422959",
+    "kind": "issue",
+    "title": "[debezium-platform] Add provisioning failure management for host-based deployment",
+    "repo": "debezium/dbz",
+    "url": "https://github.com/debezium/dbz/issues/2374",
+    "state": "OPEN",
+    "org": "debezium",
+    "number": 2374,
+    "createdAt": "2026-08-06T08:52:47Z",
+    "closedAt": null
+  },
+  {
+    "id": "issue-4671874063",
+    "kind": "issue",
+    "title": "Host-Based Pipeline Deployment for the Debezium Platform",
+    "repo": "debezium/dbz",
+    "url": "https://github.com/debezium/dbz/issues/2085",
+    "state": "OPEN",
+    "org": "debezium",
+    "number": 2085,
+    "createdAt": "2026-06-16T07:05:11Z",
     "closedAt": null
   },
   {
@@ -607,54 +679,6 @@ export const openContributions: OpenSourceItem[] = [
     "closedAt": null
   },
   {
-    "id": "pr-2372163251",
-    "kind": "pr",
-    "title": "#1116 | Enhance concept screen to display form, section, and question…",
-    "repo": "avniproject/avni-webapp",
-    "url": "https://github.com/avniproject/avni-webapp/pull/1267",
-    "state": "OPEN",
-    "org": "avniproject",
-    "number": 1267,
-    "createdAt": "2024-06-25T09:24:14Z",
-    "closedAt": null
-  },
-  {
-    "id": "issue-5181025366",
-    "kind": "issue",
-    "title": "Provision a shared OS group during host setup for secure container volume access",
-    "repo": "debezium/dbz",
-    "url": "https://github.com/debezium/dbz/issues/2451",
-    "state": "OPEN",
-    "org": "debezium",
-    "number": 2451,
-    "createdAt": "2026-08-18T10:59:35Z",
-    "closedAt": null
-  },
-  {
-    "id": "issue-5079422959",
-    "kind": "issue",
-    "title": "[debezium-platform] Add provisioning failure management for host-based deployment",
-    "repo": "debezium/dbz",
-    "url": "https://github.com/debezium/dbz/issues/2374",
-    "state": "OPEN",
-    "org": "debezium",
-    "number": 2374,
-    "createdAt": "2026-08-06T08:52:47Z",
-    "closedAt": null
-  },
-  {
-    "id": "issue-4671874063",
-    "kind": "issue",
-    "title": "Host-Based Pipeline Deployment for the Debezium Platform",
-    "repo": "debezium/dbz",
-    "url": "https://github.com/debezium/dbz/issues/2085",
-    "state": "OPEN",
-    "org": "debezium",
-    "number": 2085,
-    "createdAt": "2026-06-16T07:05:11Z",
-    "closedAt": null
-  },
-  {
     "id": "issue-2792131350",
     "kind": "issue",
     "title": "[Bug] Horizontal Scrolling Issue: Webpage Layout Not Fully Responsive",
@@ -665,189 +689,21 @@ export const openContributions: OpenSourceItem[] = [
     "number": 35,
     "createdAt": "2025-01-16T09:14:23Z",
     "closedAt": null
+  },
+  {
+    "id": "pr-2372163251",
+    "kind": "pr",
+    "title": "#1116 | Enhance concept screen to display form, section, and question…",
+    "repo": "avniproject/avni-webapp",
+    "url": "https://github.com/avniproject/avni-webapp/pull/1267",
+    "state": "OPEN",
+    "org": "avniproject",
+    "number": 1267,
+    "createdAt": "2024-06-25T09:24:14Z",
+    "closedAt": null
   }
 ];
 export const closedContributions: OpenSourceItem[] = [
-  {
-    "id": "pr-3908052329",
-    "kind": "pr",
-    "title": "Add Assets Page with Carbon Design System Integration",
-    "repo": "opencost/opencost-ui",
-    "url": "https://github.com/opencost/opencost-ui/pull/189",
-    "state": "CLOSED",
-    "org": "opencost",
-    "number": 189,
-    "createdAt": "2026-02-06T19:03:05Z",
-    "closedAt": "2026-03-02T17:34:50Z"
-  },
-  {
-    "id": "pr-3875160050",
-    "kind": "pr",
-    "title": "docs/dev: add dev overlay with IfNotPresent imagePullPolicy for local KIND development",
-    "repo": "openkruise/kruise",
-    "url": "https://github.com/openkruise/kruise/pull/2354",
-    "state": "CLOSED",
-    "org": "openkruise",
-    "number": 2354,
-    "createdAt": "2026-01-30T10:55:03Z",
-    "closedAt": "2026-07-25T09:16:00Z"
-  },
-  {
-    "id": "pr-3738940959",
-    "kind": "pr",
-    "title": "Make AvatarContributorallow more targeted",
-    "repo": "jenkinsci/jenkins",
-    "url": "https://github.com/jenkinsci/jenkins/pull/25944",
-    "state": "CLOSED",
-    "org": "jenkinsci",
-    "number": 25944,
-    "createdAt": "2025-12-17T13:33:31Z",
-    "closedAt": "2025-12-28T11:43:17Z"
-  },
-  {
-    "id": "pr-2871293799",
-    "kind": "pr",
-    "title": "Feat: Add image flipping functionality to the Geometric Operator.",
-    "repo": "c2siorg/imagelab",
-    "url": "https://github.com/c2siorg/imagelab/pull/19",
-    "state": "CLOSED",
-    "org": "c2siorg",
-    "number": 19,
-    "createdAt": "2025-02-22T20:17:34Z",
-    "closedAt": "2026-02-20T17:54:49Z"
-  },
-  {
-    "id": "pr-2856351130",
-    "kind": "pr",
-    "title": "Need Help: Hidden Components Checkbox not working #3365",
-    "repo": "mit-cml/appinventor-sources",
-    "url": "https://github.com/mit-cml/appinventor-sources/pull/3378",
-    "state": "CLOSED",
-    "org": "mit-cml",
-    "number": 3378,
-    "createdAt": "2025-02-16T21:46:42Z",
-    "closedAt": "2025-03-09T22:20:34Z"
-  },
-  {
-    "id": "pr-2832900461",
-    "kind": "pr",
-    "title": "Fix search bar shrinking issue; display \\\"No projects found\\\" message #153",
-    "repo": "c2siorg/Webiu",
-    "url": "https://github.com/c2siorg/Webiu/pull/164",
-    "state": "CLOSED",
-    "org": "c2siorg",
-    "number": 164,
-    "createdAt": "2025-02-05T13:04:33Z",
-    "closedAt": "2025-02-05T13:11:59Z"
-  },
-  {
-    "id": "pr-2829915287",
-    "kind": "pr",
-    "title": "Fix search bar shrinking issue; display \\\"No projects found\\\" message",
-    "repo": "c2siorg/Webiu",
-    "url": "https://github.com/c2siorg/Webiu/pull/153",
-    "state": "CLOSED",
-    "org": "c2siorg",
-    "number": 153,
-    "createdAt": "2025-02-04T11:29:40Z",
-    "closedAt": "2025-02-05T12:03:58Z"
-  },
-  {
-    "id": "pr-2784900056",
-    "kind": "pr",
-    "title": "Empty Folder Issue",
-    "repo": "mit-cml/appinventor-sources",
-    "url": "https://github.com/mit-cml/appinventor-sources/pull/3322",
-    "state": "CLOSED",
-    "org": "mit-cml",
-    "number": 3322,
-    "createdAt": "2025-01-13T18:22:32Z",
-    "closedAt": "2025-01-19T08:46:33Z"
-  },
-  {
-    "id": "pr-2228949564",
-    "kind": "pr",
-    "title": "[fix] Reduce max zoom level to prevent unintended behavior due to exc…",
-    "repo": "openwisp/netjsongraph.js",
-    "url": "https://github.com/openwisp/netjsongraph.js/pull/260",
-    "state": "CLOSED",
-    "org": "openwisp",
-    "number": 260,
-    "createdAt": "2024-04-05T23:39:08Z",
-    "closedAt": "2025-05-17T13:31:37Z"
-  },
-  {
-    "id": "pr-2168586910",
-    "kind": "pr",
-    "title": "[fix] Set default value for maxZoom and limit maxZoom option #188",
-    "repo": "openwisp/netjsongraph.js",
-    "url": "https://github.com/openwisp/netjsongraph.js/pull/248",
-    "state": "CLOSED",
-    "org": "openwisp",
-    "number": 248,
-    "createdAt": "2024-03-05T08:18:17Z",
-    "closedAt": "2024-04-05T22:20:11Z"
-  },
-  {
-    "id": "pr-2155073391",
-    "kind": "pr",
-    "title": "[fix] Set default value for maxZoom and limit maxZoom option",
-    "repo": "openwisp/netjsongraph.js",
-    "url": "https://github.com/openwisp/netjsongraph.js/pull/242",
-    "state": "CLOSED",
-    "org": "openwisp",
-    "number": 242,
-    "createdAt": "2024-02-26T20:34:51Z",
-    "closedAt": "2024-02-28T09:19:41Z"
-  },
-  {
-    "id": "pr-2141996925",
-    "kind": "pr",
-    "title": "Add Python CoC support",
-    "repo": "osl-incubator/scicookie",
-    "url": "https://github.com/osl-incubator/scicookie/pull/213",
-    "state": "CLOSED",
-    "org": "osl-incubator",
-    "number": 213,
-    "createdAt": "2024-02-19T10:08:51Z",
-    "closedAt": "2024-03-12T19:30:54Z"
-  },
-  {
-    "id": "pr-2098618883",
-    "kind": "pr",
-    "title": "Improve Twitter logo.",
-    "repo": "openwisp/openwisp-wifi-login-pages",
-    "url": "https://github.com/openwisp/openwisp-wifi-login-pages/pull/746",
-    "state": "CLOSED",
-    "org": "openwisp",
-    "number": 746,
-    "createdAt": "2024-01-24T16:17:38Z",
-    "closedAt": "2024-02-10T06:28:21Z"
-  },
-  {
-    "id": "pr-2091212313",
-    "kind": "pr",
-    "title": "Update settings.py",
-    "repo": "openwisp/openwisp-radius",
-    "url": "https://github.com/openwisp/openwisp-radius/pull/506",
-    "state": "CLOSED",
-    "org": "openwisp",
-    "number": 506,
-    "createdAt": "2024-01-19T19:25:36Z",
-    "closedAt": "2024-07-02T18:53:18Z"
-  },
-  {
-    "id": "pr-2091014446",
-    "kind": "pr",
-    "title": "Solve The error which was caused by an invalid value in the OPENWISP_RADIUS_PASSWORD_RESET_URLS setting",
-    "repo": "openwisp/openwisp-radius",
-    "url": "https://github.com/openwisp/openwisp-radius/pull/505",
-    "state": "CLOSED",
-    "org": "openwisp",
-    "number": 505,
-    "createdAt": "2024-01-19T17:50:34Z",
-    "closedAt": "2024-02-27T11:48:03Z"
-  },
   {
     "id": "issue-5885526659",
     "kind": "issue",
@@ -935,7 +791,7 @@ export const closedContributions: OpenSourceItem[] = [
   {
     "id": "issue-4681184326",
     "kind": "issue",
-    "title": "[Host Deployment ~7] Implement the Host Agent - lightweight remote-side HTTP service",
+    "title": "[Host Deployment ~7] Implement the Host Agent -- lightweight remote-side HTTP service",
     "repo": "debezium/dbz",
     "url": "https://github.com/debezium/dbz/issues/2094",
     "state": "CLOSED",
@@ -1005,6 +861,30 @@ export const closedContributions: OpenSourceItem[] = [
     "closedAt": "2026-06-24T15:26:19Z"
   },
   {
+    "id": "pr-3908052329",
+    "kind": "pr",
+    "title": "Add Assets Page with Carbon Design System Integration",
+    "repo": "opencost/opencost-ui",
+    "url": "https://github.com/opencost/opencost-ui/pull/189",
+    "state": "CLOSED",
+    "org": "opencost",
+    "number": 189,
+    "createdAt": "2026-02-06T19:03:05Z",
+    "closedAt": "2026-03-02T17:34:50Z"
+  },
+  {
+    "id": "pr-3875160050",
+    "kind": "pr",
+    "title": "docs/dev: add dev overlay with IfNotPresent imagePullPolicy for local KIND development",
+    "repo": "openkruise/kruise",
+    "url": "https://github.com/openkruise/kruise/pull/2354",
+    "state": "CLOSED",
+    "org": "openkruise",
+    "number": 2354,
+    "createdAt": "2026-01-30T10:55:03Z",
+    "closedAt": "2026-07-25T09:16:00Z"
+  },
+  {
     "id": "issue-3859560725",
     "kind": "issue",
     "title": "Top bar shows unnecessary empty overflow menu on mobile-sized screens",
@@ -1029,6 +909,54 @@ export const closedContributions: OpenSourceItem[] = [
     "closedAt": "2026-05-03T15:44:40Z"
   },
   {
+    "id": "pr-3738940959",
+    "kind": "pr",
+    "title": "Make AvatarContributorallow more targeted",
+    "repo": "jenkinsci/jenkins",
+    "url": "https://github.com/jenkinsci/jenkins/pull/25944",
+    "state": "CLOSED",
+    "org": "jenkinsci",
+    "number": 25944,
+    "createdAt": "2025-12-17T13:33:31Z",
+    "closedAt": "2025-12-28T11:43:17Z"
+  },
+  {
+    "id": "pr-2871293799",
+    "kind": "pr",
+    "title": "Feat: Add image flipping functionality to the Geometric Operator.",
+    "repo": "c2siorg/imagelab",
+    "url": "https://github.com/c2siorg/imagelab/pull/19",
+    "state": "CLOSED",
+    "org": "c2siorg",
+    "number": 19,
+    "createdAt": "2025-02-22T20:17:34Z",
+    "closedAt": "2026-02-20T17:54:49Z"
+  },
+  {
+    "id": "pr-2856351130",
+    "kind": "pr",
+    "title": " Need Help: Hidden Components Checkbox not working #3365",
+    "repo": "mit-cml/appinventor-sources",
+    "url": "https://github.com/mit-cml/appinventor-sources/pull/3378",
+    "state": "CLOSED",
+    "org": "mit-cml",
+    "number": 3378,
+    "createdAt": "2025-02-16T21:46:42Z",
+    "closedAt": "2025-03-09T22:20:34Z"
+  },
+  {
+    "id": "pr-2832900461",
+    "kind": "pr",
+    "title": "Fix search bar shrinking issue; display \"No projects found\" message #153",
+    "repo": "c2siorg/Webiu",
+    "url": "https://github.com/c2siorg/Webiu/pull/164",
+    "state": "CLOSED",
+    "org": "c2siorg",
+    "number": 164,
+    "createdAt": "2025-02-05T13:04:33Z",
+    "closedAt": "2025-02-05T13:11:59Z"
+  },
+  {
     "id": "issue-2829979275",
     "kind": "issue",
     "title": "401 Unauthorized Error While Fetching Projects Data",
@@ -1039,6 +967,18 @@ export const closedContributions: OpenSourceItem[] = [
     "number": 154,
     "createdAt": "2025-02-04T11:50:01Z",
     "closedAt": "2026-02-18T23:16:56Z"
+  },
+  {
+    "id": "pr-2829915287",
+    "kind": "pr",
+    "title": "Fix search bar shrinking issue; display \"No projects found\" message",
+    "repo": "c2siorg/Webiu",
+    "url": "https://github.com/c2siorg/Webiu/pull/153",
+    "state": "CLOSED",
+    "org": "c2siorg",
+    "number": 153,
+    "createdAt": "2025-02-04T11:29:40Z",
+    "closedAt": "2025-02-05T12:03:58Z"
   },
   {
     "id": "issue-2827030072",
@@ -1077,6 +1017,18 @@ export const closedContributions: OpenSourceItem[] = [
     "closedAt": "2025-02-02T21:17:38Z"
   },
   {
+    "id": "pr-2784900056",
+    "kind": "pr",
+    "title": "Empty Folder Issue",
+    "repo": "mit-cml/appinventor-sources",
+    "url": "https://github.com/mit-cml/appinventor-sources/pull/3322",
+    "state": "CLOSED",
+    "org": "mit-cml",
+    "number": 3322,
+    "createdAt": "2025-01-13T18:22:32Z",
+    "closedAt": "2025-01-19T08:46:33Z"
+  },
+  {
     "id": "issue-2634526574",
     "kind": "issue",
     "title": "NullPointerException in Avro Serialization for OrderPlacedEvent due to Null Field Values",
@@ -1091,7 +1043,7 @@ export const closedContributions: OpenSourceItem[] = [
   {
     "id": "issue-2235132622",
     "kind": "issue",
-    "title": "There ought to be a zoom-in and zoom-out button within the \\\"colorMyWorld\\\" activity.",
+    "title": "There ought to be a zoom-in and zoom-out button within the \"colorMyWorld\" activity.",
     "repo": "llaske/sugarizer",
     "url": "https://github.com/llaske/sugarizer/issues/1593",
     "state": "CLOSED",
@@ -1099,6 +1051,18 @@ export const closedContributions: OpenSourceItem[] = [
     "number": 1593,
     "createdAt": "2024-04-10T09:21:58Z",
     "closedAt": "2025-03-23T21:09:15Z"
+  },
+  {
+    "id": "pr-2228949564",
+    "kind": "pr",
+    "title": "[fix] Reduce max zoom level to prevent unintended behavior due to exc…",
+    "repo": "openwisp/netjsongraph.js",
+    "url": "https://github.com/openwisp/netjsongraph.js/pull/260",
+    "state": "CLOSED",
+    "org": "openwisp",
+    "number": 260,
+    "createdAt": "2024-04-05T23:39:08Z",
+    "closedAt": "2025-05-17T13:31:37Z"
   },
   {
     "id": "issue-2187378840",
@@ -1161,6 +1125,18 @@ export const closedContributions: OpenSourceItem[] = [
     "closedAt": "2024-04-10T19:50:36Z"
   },
   {
+    "id": "pr-2168586910",
+    "kind": "pr",
+    "title": "[fix] Set default value for maxZoom and limit maxZoom option #188",
+    "repo": "openwisp/netjsongraph.js",
+    "url": "https://github.com/openwisp/netjsongraph.js/pull/248",
+    "state": "CLOSED",
+    "org": "openwisp",
+    "number": 248,
+    "createdAt": "2024-03-05T08:18:17Z",
+    "closedAt": "2024-04-05T22:20:11Z"
+  },
+  {
     "id": "issue-2166148662",
     "kind": "issue",
     "title": "right Text-Box is not movable or not fill the empty space cause by left one.",
@@ -1195,6 +1171,66 @@ export const closedContributions: OpenSourceItem[] = [
     "number": 1542,
     "createdAt": "2024-03-02T18:57:50Z",
     "closedAt": "2024-03-03T20:59:56Z"
+  },
+  {
+    "id": "pr-2155073391",
+    "kind": "pr",
+    "title": "[fix] Set default value for maxZoom and limit maxZoom option",
+    "repo": "openwisp/netjsongraph.js",
+    "url": "https://github.com/openwisp/netjsongraph.js/pull/242",
+    "state": "CLOSED",
+    "org": "openwisp",
+    "number": 242,
+    "createdAt": "2024-02-26T20:34:51Z",
+    "closedAt": "2024-02-28T09:19:41Z"
+  },
+  {
+    "id": "pr-2141996925",
+    "kind": "pr",
+    "title": "Add Python CoC support",
+    "repo": "scistitch/scicookie",
+    "url": "https://github.com/scistitch/scicookie/pull/213",
+    "state": "CLOSED",
+    "org": "scistitch",
+    "number": 213,
+    "createdAt": "2024-02-19T10:08:51Z",
+    "closedAt": "2024-03-12T19:30:54Z"
+  },
+  {
+    "id": "pr-2098618883",
+    "kind": "pr",
+    "title": " Improve Twitter logo.",
+    "repo": "openwisp/openwisp-wifi-login-pages",
+    "url": "https://github.com/openwisp/openwisp-wifi-login-pages/pull/746",
+    "state": "CLOSED",
+    "org": "openwisp",
+    "number": 746,
+    "createdAt": "2024-01-24T16:17:38Z",
+    "closedAt": "2024-02-10T06:28:21Z"
+  },
+  {
+    "id": "pr-2091212313",
+    "kind": "pr",
+    "title": "Update settings.py",
+    "repo": "openwisp/openwisp-radius",
+    "url": "https://github.com/openwisp/openwisp-radius/pull/506",
+    "state": "CLOSED",
+    "org": "openwisp",
+    "number": 506,
+    "createdAt": "2024-01-19T19:25:36Z",
+    "closedAt": "2024-07-02T18:53:18Z"
+  },
+  {
+    "id": "pr-2091014446",
+    "kind": "pr",
+    "title": "Solve The error which was caused by an invalid value in the OPENWISP_RADIUS_PASSWORD_RESET_URLS setting",
+    "repo": "openwisp/openwisp-radius",
+    "url": "https://github.com/openwisp/openwisp-radius/pull/505",
+    "state": "CLOSED",
+    "org": "openwisp",
+    "number": 505,
+    "createdAt": "2024-01-19T17:50:34Z",
+    "closedAt": "2024-02-27T11:48:03Z"
   }
 ];
 

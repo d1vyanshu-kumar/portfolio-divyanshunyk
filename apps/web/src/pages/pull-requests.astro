@@ -5,6 +5,7 @@ import Footer from "@/components/footer/Footer.astro";
 import { mergedContributions, openContributions, closedContributions } from "@/data/open-source";
 
 const allContributions = [...mergedContributions, ...openContributions, ...closedContributions];
+const orgCount = new Set(allContributions.map((item) => item.org)).size;
 ---
 
 <BaseLayout
@@ -26,7 +27,7 @@ const allContributions = [...mergedContributions, ...openContributions, ...close
 
         <div class="pr-title-column">
           <h1 class="pr-archive-title">Pull Requests &amp; Issues</h1>
-          <p class="pr-archive-subtitle">Public GitHub archive : {allContributions.length} tracked pull requests and issues across 15 organizations</p>
+          <p class="pr-archive-subtitle">Public GitHub archive : {allContributions.length} tracked pull requests and issues across {orgCount} organizations</p>
         </div>
       </div>
       <div class="dashed-header-line" aria-hidden="true"></div>
@@ -142,13 +143,14 @@ const allContributions = [...mergedContributions, ...openContributions, ...close
 
 <script>
   interface LivePRItem {
-    id: string;
-    kind: "pr" | "issue";
+    id: string | number;
+    kind?: "pr" | "issue";
+    isPr?: boolean;
     title: string;
     repo: string;
     url: string;
     state: "MERGED" | "OPEN" | "CLOSED";
-    org: string;
+    org?: string;
     number: number;
     createdAt?: string;
     closedAt?: string | null;
@@ -163,12 +165,116 @@ const allContributions = [...mergedContributions, ...openContributions, ...close
       .replace(/'/g, "&#039;");
   }
 
+  function normalizeItemMeta(item: LivePRItem) {
+    const kind: "pr" | "issue" = item.kind || (item.isPr ? "pr" : "issue");
+    const org = item.org || (item.repo ? item.repo.split("/")[0] : "");
+    return { kind, org };
+  }
+
+  function createArchiveArticle(
+    item: LivePRItem,
+    scopeAttrs: { name: string; value: string }[],
+  ): HTMLElement {
+    const { kind, org } = normalizeItemMeta(item);
+    const liveState = item.state.toLowerCase();
+    const article = document.createElement("article");
+    article.className = "pr-archive-item";
+    article.dataset.status = liveState;
+    article.dataset.kind = kind;
+    article.dataset.repo = item.repo.toLowerCase();
+    article.dataset.title = item.title.toLowerCase();
+    article.dataset.org = org.toLowerCase();
+    article.dataset.id = String(item.id);
+    for (const sa of scopeAttrs) article.setAttribute(sa.name, sa.value);
+
+    const scopeStr = scopeAttrs.map((a) => `${a.name}="${a.value}"`).join(" ");
+    const kindTag =
+      kind === "issue"
+        ? `<span class="pr-kind-tag issue-${liveState}" ${scopeStr}>ISSUE</span>`
+        : "";
+
+    article.innerHTML = `
+      <a
+        href="${escapeHtml(item.url)}"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="pr-item-anchor"
+        aria-label="View ${kind === "issue" ? "Issue" : "Pull Request"} #${item.number}: ${escapeHtml(item.title)}"
+        ${scopeStr}
+      >
+        <div class="pr-top-line" ${scopeStr}>
+          <span class="pr-status-indicator ${liveState}" aria-hidden="true" ${scopeStr}></span>
+          <h2 class="pr-item-title" ${scopeStr}>${escapeHtml(item.title)}</h2>
+          ${kindTag}
+          <span class="pr-item-number" ${scopeStr}>#${item.number}</span>
+        </div>
+
+        <div class="pr-meta-row" ${scopeStr}>
+          <span class="pr-item-repo" ${scopeStr}>${escapeHtml(item.repo)}</span>
+          <span class="pr-item-sep" aria-hidden="true" ${scopeStr}>&middot;</span>
+          <span class="pr-item-org" ${scopeStr}>${escapeHtml(org)}</span>
+          <span class="pr-item-sep" aria-hidden="true" ${scopeStr}>&middot;</span>
+          <span class="pr-state-tag ${liveState}" ${scopeStr}>${item.state}</span>
+          <div class="pr-link-action" ${scopeStr}>
+            <span>View on GitHub</span>
+            <svg viewBox="0 0 16 16" class="pr-out-icon" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M4 12L12 4M6 4h6v6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </div>
+      </a>
+      <div class="pr-item-divider" aria-hidden="true" ${scopeStr}></div>
+    `;
+    return article;
+  }
+
+  function updateExistingArticle(
+    existing: HTMLElement,
+    item: LivePRItem,
+    scopeAttrs: { name: string; value: string }[],
+  ): HTMLElement {
+    const { kind, org } = normalizeItemMeta(item);
+    const liveState = item.state.toLowerCase();
+
+    existing.dataset.status = liveState;
+    existing.dataset.kind = kind;
+    existing.dataset.repo = item.repo.toLowerCase();
+    existing.dataset.title = item.title.toLowerCase();
+    existing.dataset.org = org.toLowerCase();
+
+    const dot = existing.querySelector(".pr-status-indicator");
+    if (dot) dot.className = `pr-status-indicator ${liveState}`;
+
+    const tag = existing.querySelector(".pr-state-tag");
+    if (tag) {
+      tag.className = `pr-state-tag ${liveState}`;
+      tag.textContent = item.state;
+    }
+
+    const kindTag = existing.querySelector(".pr-kind-tag");
+    if (kindTag && kind === "issue") {
+      kindTag.className = `pr-kind-tag issue-${liveState}`;
+    }
+
+    if (!existing.querySelector(".pr-item-divider")) {
+      const divider = document.createElement("div");
+      divider.className = "pr-item-divider";
+      divider.setAttribute("aria-hidden", "true");
+      for (const sa of scopeAttrs) divider.setAttribute(sa.name, sa.value);
+      existing.appendChild(divider);
+    }
+
+    return existing;
+  }
+
   function initPullRequestsPage() {
     const searchInput = document.getElementById("pr-search") as HTMLInputElement | null;
     let items = Array.from(document.querySelectorAll(".pr-archive-item")) as HTMLElement[];
     const emptyState = document.getElementById("pr-empty-state");
     const filterButtons = Array.from(document.querySelectorAll(".filter-pill")) as HTMLButtonElement[];
     const container = document.getElementById("pr-items-container");
+    if (!container || container.dataset.prInit === "true") return;
+    container.dataset.prInit = "true";
 
     let currentFilter = "all";
     let searchQuery = "";
@@ -297,85 +403,35 @@ const allContributions = [...mergedContributions, ...openContributions, ...close
         }
 
         // 3. Reconcile live items
-        const newlyAdded: HTMLElement[] = [];
+        if (data._source !== "fallback-cache") {
+          // Full authoritative snapshot from GitHub API: rebuild ordered list cleanly
+          const reconciled: HTMLElement[] = (data.items as LivePRItem[]).map((item) => {
+            const canonical = (item.url || "").replace(/\/$/, "").toLowerCase();
+            const existing = byUrl.get(canonical);
+            return existing
+              ? updateExistingArticle(existing, item, scopeAttrs)
+              : createArchiveArticle(item, scopeAttrs);
+          });
 
-        data.items.forEach((item: LivePRItem) => {
-          const canonical = (item.url || "").replace(/\/$/, "").toLowerCase();
-          const existing = byUrl.get(canonical);
-
-          if (existing) {
-            // Update state if changed
-            const liveState = item.state.toLowerCase();
-            if (existing.dataset.status !== liveState) {
-              existing.dataset.status = liveState;
-              const dot = existing.querySelector(".pr-status-indicator");
-              if (dot) {
-                dot.className = `pr-status-indicator ${liveState}`;
-              }
-              const tag = existing.querySelector(".pr-state-tag");
-              if (tag) {
-                tag.className = `pr-state-tag ${liveState}`;
-                tag.textContent = item.state;
-              }
+          container.replaceChildren(...reconciled);
+          const lastDivider = reconciled[reconciled.length - 1]?.querySelector(".pr-item-divider");
+          if (lastDivider) lastDivider.remove();
+        } else {
+          // Fallback payload only holds recent items: upsert without dropping static archive
+          const newlyAdded: HTMLElement[] = [];
+          (data.items as LivePRItem[]).forEach((item) => {
+            const canonical = (item.url || "").replace(/\/$/, "").toLowerCase();
+            const existing = byUrl.get(canonical);
+            if (existing) {
+              updateExistingArticle(existing, item, scopeAttrs);
+            } else {
+              newlyAdded.push(createArchiveArticle(item, scopeAttrs));
             }
-          } else {
-            // Brand new PR / Issue — render and queue
-            const article = document.createElement("article");
-            article.className = "pr-archive-item";
-            article.dataset.status = item.state.toLowerCase();
-            article.dataset.kind = item.kind;
-            article.dataset.repo = item.repo.toLowerCase();
-            article.dataset.title = item.title.toLowerCase();
-            article.dataset.org = item.org.toLowerCase();
-            article.dataset.id = item.id;
-            for (const sa of scopeAttrs) article.setAttribute(sa.name, sa.value);
-
-            const scopeStr = scopeAttrs.map((a) => `${a.name}="${a.value}"`).join(" ");
-            const kindTag =
-              item.kind === "issue"
-                ? `<span class="pr-kind-tag issue-${item.state.toLowerCase()}" ${scopeStr}>ISSUE</span>`
-                : "";
-
-            article.innerHTML = `
-              <a
-                href="${item.url}"
-                target="_blank"
-                rel="noopener noreferrer"
-                class="pr-item-anchor"
-                aria-label="View ${item.kind === 'issue' ? 'Issue' : 'Pull Request'} #${item.number}: ${escapeHtml(item.title)}"
-                ${scopeStr}
-              >
-                <div class="pr-top-line" ${scopeStr}>
-                  <span class="pr-status-indicator ${item.state.toLowerCase()}" aria-hidden="true" ${scopeStr}></span>
-                  <h2 class="pr-item-title" ${scopeStr}>${escapeHtml(item.title)}</h2>
-                  ${kindTag}
-                  <span class="pr-item-number" ${scopeStr}>#${item.number}</span>
-                </div>
-
-                <div class="pr-meta-row" ${scopeStr}>
-                  <span class="pr-item-repo" ${scopeStr}>${escapeHtml(item.repo)}</span>
-                  <span class="pr-item-sep" aria-hidden="true" ${scopeStr}>&middot;</span>
-                  <span class="pr-item-org" ${scopeStr}>${escapeHtml(item.org)}</span>
-                  <span class="pr-item-sep" aria-hidden="true" ${scopeStr}>&middot;</span>
-                  <span class="pr-state-tag ${item.state.toLowerCase()}" ${scopeStr}>${item.state}</span>
-                  <div class="pr-link-action" ${scopeStr}>
-                    <span>View on GitHub</span>
-                    <svg viewBox="0 0 16 16" class="pr-out-icon" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                      <path d="M4 12L12 4M6 4h6v6" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                  </div>
-                </div>
-              </a>
-              <div class="pr-item-divider" aria-hidden="true" ${scopeStr}></div>
-            `;
-            newlyAdded.push(article);
-          }
-        });
-
-        // Prepend new elements at top
-        if (newlyAdded.length > 0) {
-          for (let i = newlyAdded.length - 1; i >= 0; i--) {
-            container.insertBefore(newlyAdded[i], container.firstChild);
+          });
+          if (newlyAdded.length > 0) {
+            for (let i = newlyAdded.length - 1; i >= 0; i--) {
+              container.insertBefore(newlyAdded[i], container.firstChild);
+            }
           }
         }
 

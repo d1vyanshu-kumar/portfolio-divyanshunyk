@@ -44,9 +44,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           BLOG_CHANGED="$(git status --porcelain apps/web/src/data/devto-posts.json apps/web/src/data/medium-posts.json)"
-          GH_CHANGED="$(git status --porcelain apps/web/src/data/github-contributions.json apps/web/src/data/github.json)"
+          GH_CHANGED="$(git status --porcelain apps/web/src/data/github-contributions.json apps/web/src/data/github.json apps/web/src/data/open-source.ts)"
           if [ -n "$BLOG_CHANGED" ] || [ -n "$GH_CHANGED" ]; then
-            git add apps/web/src/data/devto-posts.json apps/web/src/data/medium-posts.json apps/web/src/data/github-contributions.json apps/web/src/data/github.json
+            git add apps/web/src/data/devto-posts.json apps/web/src/data/medium-posts.json apps/web/src/data/github-contributions.json apps/web/src/data/github.json apps/web/src/data/open-source.ts
             git commit -m "sync data from github, devto, medium"
             git push
           else

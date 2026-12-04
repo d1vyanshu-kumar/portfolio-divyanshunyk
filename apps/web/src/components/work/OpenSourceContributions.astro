@@ -4,13 +4,16 @@ import { mergedContributions, openContributions, closedContributions } from "@/d
 const topMerged = mergedContributions.slice(0, 5);
 const topOpen = openContributions.slice(0, 5);
 const topClosed = closedContributions.slice(0, 5);
+const orgCount = new Set(
+  [...mergedContributions, ...openContributions, ...closedContributions].map((item) => item.org),
+).size;
 ---
 
 <section class="oss-section" id="opensource" aria-label="Open Source Contributions">
   <div class="oss-heading-box">
     <div class="oss-head-left">
       <h2 class="oss-main-heading">Open Source Contributions</h2>
-      <span class="oss-badge" id="oss-orgs-badge">Across 15 Organizations</span>
+      <span class="oss-badge" id="oss-orgs-badge">Across {orgCount} Organizations</span>
     </div>
 
     <!-- Tactile Segmented Status Board -->
@@ -187,6 +190,10 @@ const topClosed = closedContributions.slice(0, 5);
 
 <script>
   function initOssBoard() {
+    const ossSection = document.getElementById("opensource");
+    if (!ossSection || ossSection.dataset.ossInit === "true") return;
+    ossSection.dataset.ossInit = "true";
+
     const tabButtons = Array.from(document.querySelectorAll(".oss-board-btn")) as HTMLButtonElement[];
     const panes = Array.from(document.querySelectorAll(".pr-tab-pane")) as HTMLElement[];
     const slider = document.getElementById("oss-board-slider");
@@ -233,7 +240,7 @@ const topClosed = closedContributions.slice(0, 5);
       });
     });
 
-    // Live-sync total organizations badge from edge API
+    // Live-sync total organizations badge & top-5 panes from edge API
     fetch("/api/github-prs")
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -242,6 +249,81 @@ const topClosed = closedContributions.slice(0, 5);
         if (orgsBadge && typeof data.totalOrgs === "number") {
           orgsBadge.textContent = `Across ${data.totalOrgs} Organizations`;
         }
+
+        if (data._source === "fallback-cache" || !Array.isArray(data.items) || data.items.length === 0) {
+          return;
+        }
+
+        const esc = (s: string) =>
+          String(s)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+
+        const refAnchor = document.querySelector(".pr-item") as HTMLElement | null;
+        const scopeStr = refAnchor
+          ? Array.from(refAnchor.attributes)
+              .filter((a) => a.name.startsWith("data-astro-cid"))
+              .map((a) => `${a.name}="${a.value}"`)
+              .join(" ")
+          : "";
+
+        const statusMap: Record<"merged" | "open" | "closed", string> = {
+          merged: "MERGED",
+          open: "OPEN",
+          closed: "CLOSED",
+        };
+
+        (["merged", "open", "closed"] as const).forEach((tabKey) => {
+          const listEl = document.querySelector(`#pane-${tabKey} .pr-list`);
+          if (!listEl) return;
+          const topItems = data.items
+            .filter((it: any) => it.state === statusMap[tabKey])
+            .slice(0, 5);
+          if (topItems.length === 0) return;
+
+          listEl.innerHTML = topItems
+            .map((item: any, idx: number) => {
+              const kind = item.kind || (item.isPr ? "pr" : "issue");
+              const org = item.org || (item.repo ? item.repo.split("/")[0] : "");
+              const kindClass = tabKey === "merged" ? "pr-kind-tag" : `pr-kind-tag issue-${tabKey}`;
+              const kindBadge = kind === "issue" ? `<span class="${kindClass}" ${scopeStr}>ISSUE</span>` : "";
+              const divider =
+                idx < topItems.length - 1
+                  ? `<div class="item-dashed-line" aria-hidden="true" ${scopeStr}></div>`
+                  : "";
+              return `
+                <a
+                  href="${esc(item.url)}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="pr-item"
+                  role="listitem"
+                  aria-label="View ${kind === "issue" ? "Issue" : "Pull Request"} #${item.number}: ${esc(item.title)}"
+                  ${scopeStr}
+                >
+                  <div class="pr-item-top" ${scopeStr}>
+                    <span class="pr-status-dot ${tabKey}" aria-hidden="true" ${scopeStr}></span>
+                    <h3 class="pr-title" ${scopeStr}>${esc(item.title)}</h3>
+                    ${kindBadge}
+                    <span class="pr-num" ${scopeStr}>#${item.number}</span>
+                  </div>
+                  <div class="pr-item-meta" ${scopeStr}>
+                    <span class="pr-repo" ${scopeStr}>${esc(item.repo)}</span>
+                    <span class="meta-sep" ${scopeStr}>&middot;</span>
+                    <span class="pr-org" ${scopeStr}>${esc(org)}</span>
+                    <svg viewBox="0 0 16 16" class="pr-link-icon" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" ${scopeStr}>
+                      <path d="M4 12L12 4M6 4h6v6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </div>
+                  ${divider}
+                </a>
+              `;
+            })
+            .join("");
+        });
       })
       .catch(() => {});
   }
