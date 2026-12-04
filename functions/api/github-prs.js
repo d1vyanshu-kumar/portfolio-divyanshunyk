@@ -135,7 +135,7 @@ const FALLBACK_PR_PAYLOAD = {
   ],
 };
 
-const CACHE_VERSION = "v2";
+const CACHE_VERSION = "v3";
 
 async function matchCache(request) {
   if (typeof caches === "undefined" || !caches.default) return null;
@@ -194,7 +194,7 @@ export async function onRequestGet(context) {
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 3500);
+  const timeout = setTimeout(() => controller.abort(), 5000);
 
   try {
     const token = context?.env?.GITHUB_TOKEN;
@@ -210,12 +210,13 @@ export async function onRequestGet(context) {
 
     const baseUrl = `https://api.github.com/search/issues?q=author:${USERNAME}&sort=created&order=desc&per_page=100`;
 
-    const res = await fetch(`${baseUrl}&page=1`, {
-      headers,
-      signal: controller.signal,
-    });
+    // Fetch pages 1 and 2 in parallel so >100 items never pay sequential latency against the timeout
+    const [res1, res2] = await Promise.all([
+      fetch(`${baseUrl}&page=1`, { headers, signal: controller.signal }),
+      fetch(`${baseUrl}&page=2`, { headers, signal: controller.signal }).catch(() => null),
+    ]);
 
-    if (!res.ok) {
+    if (!res1.ok) {
       return new Response(JSON.stringify(FALLBACK_PR_PAYLOAD), {
         status: 200,
         headers: {
@@ -225,15 +226,22 @@ export async function onRequestGet(context) {
       });
     }
 
-    const firstPage = await res.json();
+    const firstPage = await res1.json();
     const collected = [...(firstPage.items || [])];
+    if (res2 && res2.ok) {
+      const secondPage = await res2.json().catch(() => null);
+      if (secondPage && Array.isArray(secondPage.items)) {
+        collected.push(...secondPage.items);
+      }
+    }
+
     const totalCount = Number(firstPage.total_count) || collected.length;
     const totalPages = Math.min(Math.ceil(totalCount / 100), 5);
 
-    if (totalPages > 1) {
+    if (totalPages > 2) {
       const extraPages = await Promise.all(
-        Array.from({ length: totalPages - 1 }, (_, i) =>
-          fetch(`${baseUrl}&page=${i + 2}`, {
+        Array.from({ length: totalPages - 2 }, (_, i) =>
+          fetch(`${baseUrl}&page=${i + 3}`, {
             headers,
             signal: controller.signal,
           })
