@@ -583,18 +583,6 @@ export const mergedContributions: OpenSourceItem[] = [
 ];
 export const openContributions: OpenSourceItem[] = [
   {
-    "id": "pr-6677104857",
-    "kind": "pr",
-    "title": "Harden local review preflight against hidden Unicode control channels",
-    "repo": "prooflinedev/cli",
-    "url": "https://github.com/prooflinedev/cli/pull/115",
-    "state": "OPEN",
-    "org": "prooflinedev",
-    "number": 115,
-    "createdAt": "2026-11-29T09:27:57Z",
-    "closedAt": null
-  },
-  {
     "id": "issue-5181025366",
     "kind": "issue",
     "title": "Provision a shared OS group during host setup for secure container volume access",
@@ -704,6 +692,18 @@ export const openContributions: OpenSourceItem[] = [
   }
 ];
 export const closedContributions: OpenSourceItem[] = [
+  {
+    "id": "pr-6677104857",
+    "kind": "pr",
+    "title": "Harden local review preflight against hidden Unicode control channels",
+    "repo": "prooflinedev/cli",
+    "url": "https://github.com/prooflinedev/cli/pull/115",
+    "state": "CLOSED",
+    "org": "prooflinedev",
+    "number": 115,
+    "createdAt": "2026-11-29T09:27:57Z",
+    "closedAt": "2026-12-26T12:45:07Z"
+  },
   {
     "id": "issue-5885526659",
     "kind": "issue",
