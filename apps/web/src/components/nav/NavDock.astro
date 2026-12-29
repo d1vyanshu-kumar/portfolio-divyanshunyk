@@ -38,7 +38,7 @@ const currentPath = Astro.url.pathname;
       </svg>
     </button>
 
-    <button type="button" class="icon-btn theme-btn" id="theme-btn" aria-label="switch between light, dark, and warm mode">
+    <button type="button" class="icon-btn theme-btn" id="theme-btn" aria-label="switch between warm, light, and dark mode">
       <svg class="icon i-sun" viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="12" cy="12" r="4"/>
         <path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>
@@ -54,7 +54,7 @@ const currentPath = Astro.url.pathname;
 </header>
 
 <script is:inline>
-  // 3-Way Theme Toggle: Light -> Dark/Night -> Warm -> Light
+  // 3-Way Theme Toggle: Warm (default) -> Light -> Dark -> Warm
   const themeBtn = document.getElementById("theme-btn");
   if (themeBtn && !themeBtn._bound) {
     themeBtn._bound = true;
@@ -62,18 +62,22 @@ const currentPath = Astro.url.pathname;
       const root = document.documentElement;
       let next;
       if (root.classList.contains("dark")) {
-        // Step 2 (Dark) -> Step 3 (Warm)
+        // Dark -> Warm
         root.classList.remove("dark");
         root.classList.add("warm");
         next = "warm";
       } else if (root.classList.contains("warm")) {
-        // Step 3 (Warm) -> Step 1 (Light)
+        // Warm -> Light
         root.classList.remove("warm");
         next = "light";
       } else {
-        // Step 1 (Light) -> Step 2 (Dark)
+        // Light -> Dark
         root.classList.add("dark");
         next = "dark";
+      }
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) {
+        metaTheme.setAttribute("content", next === "dark" ? "#0a0a0a" : next === "warm" ? "#f6f0e4" : "#fdfdfc");
       }
       try {
         localStorage.setItem("theme", next);

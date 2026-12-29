@@ -25,14 +25,14 @@ const ogImageURL = image.startsWith("http")
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" class="warm">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="author" content="Divyanshu Kumar" />
-    <meta name="theme-color" content="#fdfdfc" />
+    <meta name="theme-color" content="#f6f0e4" />
     <meta property="og:type" content={type} />
     <meta property="og:site_name" content="Divyanshu Kumar" />
     <meta property="og:title" content={title} />
@@ -55,11 +55,23 @@ const ogImageURL = image.startsWith("http")
     <script is:inline>
       !function(){
         try {
+          const root = document.documentElement;
           const qTheme = new URLSearchParams(window.location.search).get("theme");
           const t = qTheme || localStorage.getItem("theme");
-          if (t === "dark") document.documentElement.classList.add("dark");
-          else if (t === "warm") document.documentElement.classList.add("warm");
-          if (localStorage.getItem("sound") !== "on") document.documentElement.classList.add("sound-off");
+          const metaTheme = document.querySelector('meta[name="theme-color"]');
+          if (t === "dark") {
+            root.classList.remove("warm");
+            root.classList.add("dark");
+            if (metaTheme) metaTheme.setAttribute("content", "#0a0a0a");
+          } else if (t === "light") {
+            root.classList.remove("warm", "dark");
+            if (metaTheme) metaTheme.setAttribute("content", "#fdfdfc");
+          } else {
+            root.classList.remove("dark");
+            root.classList.add("warm");
+            if (metaTheme) metaTheme.setAttribute("content", "#f6f0e4");
+          }
+          if (localStorage.getItem("sound") !== "on") root.classList.add("sound-off");
         } catch(e) {}
       }();
     </script>
